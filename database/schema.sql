@@ -115,9 +115,6 @@ CREATE TABLE menus (
     is_favorit TINYINT(1) NOT NULL DEFAULT 0,
     is_active TINYINT(1) NOT NULL DEFAULT 1,
 
-    allow_sugar_modifier TINYINT(1) NOT NULL DEFAULT 0,
-    allow_ice_modifier TINYINT(1) NOT NULL DEFAULT 0,
-
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         ON UPDATE CURRENT_TIMESTAMP
@@ -273,7 +270,7 @@ CREATE TABLE transaction_items (
 
 -- =====================================================
 -- 9. STOCK MOVEMENTS
--- Riwayat restock, penjualan, dan penyesuaian stok
+-- Riwayat pemakaian stok akibat transaksi penjualan
 -- =====================================================
 
 CREATE TABLE stock_movements (
@@ -322,6 +319,3 @@ CREATE TABLE stock_movements (
 -- END OF DATABASE SCHEMA
 -- =====================================================
 
-UPDATE users
-SET email = 'azzahrafeylisha@gmail.com'
-WHERE username = 'FA1707';
