@@ -830,3 +830,594 @@ Business Rules:
   seluruh keranjang.
 - Kebutuhan seluruh keranjang harus diagregasikan.
 - Stok divalidasi ulang ketika pembayaran berhasil.
+
+
+# Shift Management
+
+## Get Current Shift
+
+Endpoint: GET /api/shifts/current.php
+
+Authentication: Required
+Role: Kasir
+CSRF Token: Not required
+
+Success Response (200):
+
+{
+    "status": "success",
+    "message": "Status shift berhasil diambil.",
+    "data": {
+        "cashier": {
+            "username": "AL1709",
+            "name": "Ayu Lestari"
+        },
+        "has_active_shift": true,
+        "outlet_has_active_shift": true,
+        "can_start_shift": false,
+        "can_transact": true,
+        "shift": {
+            "id": 4,
+            "tanggal": "2026-12-05",
+            "jam_mulai": "14:30:00",
+            "jam_selesai": null,
+            "status": "aktif"
+        },
+        "active_cashier": {
+            "username": "AL1709",
+            "name": "Ayu Lestari"
+        }
+    }
+}
+
+Response Notes:
+- has_active_shift: Kasir memiliki shift aktif.
+- outlet_has_active_shift: Terdapat shift aktif.
+- can_start_shift: Kasir dapat memulai shift.
+- can_transact: Kasir dapat melakukan transaksi.
+- shift: Detail shift milik kasir yang login.
+- active_cashier: Kasir yang sedang bertugas.
+
+Business Rules:
+- Sistem hanya memiliki satu outlet, Pondok Labu.
+- Maksimal satu shift aktif dalam seluruh sistem.
+- Login dan shift merupakan dua proses berbeda.
+- Logout tidak mengakhiri shift.
+- Setelah login, FE wajib mengecek current shift.
+- Staff ID ditampilkan menggunakan username.
+- ID numerik digunakan untuk kebutuhan internal.
+
+
+## Start Shift
+
+Endpoint: POST /api/shifts/current.php
+
+Authentication: Required
+Role: Kasir
+CSRF Token: Required
+Request Body: None
+
+Success Response: 201 Created
+
+Response structure sama seperti Get Current Shift,
+dengan kondisi has_active_shift dan can_transact
+bernilai true.
+
+Business Rules:
+- Identitas kasir diambil dari session.
+- Tanggal dan jam mulai ditentukan backend.
+- Shift tidak dapat dimulai jika masih terdapat
+  shift aktif milik kasir sendiri atau kasir lain.
+- Tidak mengubah stok inventory.
+- Pergantian shift dilakukan secara manual.
+
+Error Codes:
+- 401: Session tidak valid.
+- 403: Role atau CSRF tidak valid.
+- 409: Masih terdapat shift aktif.
+- 500: Kesalahan server.
+
+
+## End Shift
+
+Endpoint: POST /api/shifts/end.php
+
+Authentication: Required
+Role: Kasir
+CSRF Token: Required
+Request Body: None
+
+Success Response (200):
+
+{
+    "status": "success",
+    "message": "Shift berhasil diselesaikan.",
+    "data": {
+        "cashier": {
+            "username": "AL1709",
+            "name": "Ayu Lestari"
+        },
+        "has_active_shift": false,
+        "can_transact": false,
+        "shift": {
+            "id": 4,
+            "tanggal": "2026-12-05",
+            "jam_mulai": "14:30:00",
+            "jam_selesai": "18:30:00",
+            "status": "selesai"
+        },
+        "summary": {
+            "total_transactions": 3,
+            "total_sales": 132000,
+            "total_tunai": 110000,
+            "total_qris": 22000
+        }
+    }
+}
+
+Business Rules:
+- Hanya pemilik shift yang dapat mengakhirinya.
+- Tidak boleh memiliki transaksi pending.
+- Rekap hanya menghitung transaksi lunas.
+- Transaksi batal tidak dihitung sebagai penjualan.
+- Total Tunai merupakan nilai penjualan,
+  bukan jumlah uang yang diterima pelanggan.
+- users.shift_id dikembalikan menjadi NULL.
+- Stok tidak direset saat pergantian shift.
+
+Error Codes:
+- 401: Session tidak valid.
+- 403: Role atau CSRF tidak valid.
+- 409: Tidak memiliki shift aktif atau masih
+  terdapat transaksi menunggu pembayaran.
+- 500: Kesalahan server.
+
+
+# POS & Transactions
+
+## Validate Cart
+
+Endpoint: POST /api/transactions/validate-cart.php
+
+Authentication: Required
+Role: Kasir
+CSRF Token: Required
+Content-Type: application/json
+
+Request Body:
+
+{
+    "items": [
+        {
+            "menu_id": 3,
+            "qty": 1,
+            "sugar_level": "less",
+            "ice_level": "no",
+            "catatan_barista": "Tidak terlalu manis"
+        }
+    ]
+}
+
+Success Response (200):
+
+{
+    "status": "success",
+    "message": "Keranjang valid.",
+    "data": {
+        "valid": true,
+        "total_qty": 1,
+        "total_harga": 30000,
+        "items": [
+            {
+                "menu_id": 3,
+                "kode_menu": "BR-003",
+                "nama_menu": "Cafe Latte",
+                "qty": 1,
+                "harga_satuan": 30000,
+                "subtotal": 30000,
+                "sugar_level": "less",
+                "ice_level": "no",
+                "catatan_barista": "Tidak terlalu manis"
+            }
+        ]
+    }
+}
+
+Insufficient Stock Response (409):
+
+{
+    "status": "error",
+    "message": "Stok tidak mencukupi untuk seluruh keranjang.",
+    "data": {
+        "valid": false
+    }
+}
+
+Business Rules:
+- Kasir harus memiliki shift aktif.
+- FE mengirim calon isi keranjang secara keseluruhan.
+- Validasi dilakukan sebelum memperbarui keranjang.
+- Kebutuhan bahan seluruh item diagregasikan.
+- Harga dihitung oleh backend.
+- Jika validasi gagal, pertahankan keranjang sebelumnya.
+- Keranjang kosong diizinkan.
+- Tidak membuat transaksi.
+- Tidak mereservasi atau mengurangi stok.
+- Tidak menghasilkan stock movement.
+
+FE Integration:
+Panggil endpoint saat:
+- Add to Cart.
+- Menambah atau mengurangi quantity.
+- Mengubah modifier.
+- Menghapus item.
+
+Error Codes:
+- 401: Session tidak valid.
+- 403: Role atau CSRF tidak valid.
+- 409: Shift, menu, atau stok tidak tersedia.
+- 422: Input tidak valid.
+- 500: Kesalahan server.
+
+
+## Checkout Transaction
+
+Endpoint: POST /api/transactions/checkout.php
+
+Authentication: Required
+Role: Kasir
+CSRF Token: Required
+Content-Type: application/json
+
+Request Body:
+
+{
+    "metode_bayar": "Tunai",
+    "items": [
+        {
+            "menu_id": 3,
+            "qty": 2,
+            "sugar_level": "less",
+            "ice_level": "no",
+            "catatan_barista": "Tidak terlalu manis"
+        },
+        {
+            "menu_id": 5,
+            "qty": 1
+        }
+    ]
+}
+
+Success Response (201):
+
+{
+    "status": "success",
+    "message": "Checkout berhasil.",
+    "data": {
+        "transaction": {
+            "id": 1,
+            "no_pesanan": "SB-261205-A1B2C3D4E5",
+            "shift_id": 4,
+            "cashier": {
+                "username": "AL1709",
+                "name": "Ayu Lestari"
+            },
+            "total_harga": 80000,
+            "metode_bayar": "Tunai",
+            "uang_diterima": 0,
+            "kembalian": 0,
+            "status": "menunggu_pembayaran",
+            "items": [
+                {
+                    "menu_id": 3,
+                    "kode_menu": "BR-003",
+                    "nama_menu": "Cafe Latte",
+                    "qty": 2,
+                    "harga_satuan": 30000,
+                    "subtotal": 60000,
+                    "sugar_level": "less",
+                    "ice_level": "no",
+                    "catatan_barista": "Tidak terlalu manis"
+                },
+                {
+                    "menu_id": 5,
+                    "kode_menu": "BR-005",
+                    "nama_menu": "Butter Croissant",
+                    "qty": 1,
+                    "harga_satuan": 20000,
+                    "subtotal": 20000,
+                    "sugar_level": null,
+                    "ice_level": null,
+                    "catatan_barista": null
+                }
+            ]
+        }
+    }
+}
+
+Business Rules:
+- Kasir wajib memiliki shift aktif.
+- Keranjang tidak boleh kosong.
+- Maksimal 100 baris keranjang.
+- Quantity per baris: 1 sampai 999.
+- Harga dan subtotal dihitung backend.
+- Harga sudah termasuk pajak.
+- Nama dan harga menu disimpan sebagai snapshot.
+- Nama kasir disimpan sebagai snapshot.
+- Nomor pesanan dibuat otomatis.
+- Metode pembayaran: Tunai atau QRIS.
+- Catatan barista maksimal 64 karakter.
+- Stok divalidasi secara agregat.
+- Checkout tidak mengurangi atau mereservasi stok.
+- Status awal menunggu_pembayaran.
+
+Error Codes:
+- 401: Session tidak valid.
+- 403: Role atau CSRF tidak valid.
+- 409: Shift atau stok tidak tersedia.
+- 422: Input tidak valid.
+- 500: Kesalahan server.
+
+
+## Confirm Payment
+
+Endpoint: POST /api/transactions/confirm-payment.php
+
+Authentication: Required
+Role: Kasir
+CSRF Token: Required
+Content-Type: application/json
+
+Tunai Request:
+
+{
+    "transaction_id": 1,
+    "uang_diterima": 100000
+}
+
+QRIS Request:
+
+{
+    "transaction_id": 2
+}
+
+Success Response (200):
+
+{
+    "status": "success",
+    "message": "Pembayaran berhasil.",
+    "data": {
+        "transaction": {
+            "id": 1,
+            "no_pesanan": "SB-261205-A1B2C3D4E5",
+            "shift_id": 4,
+            "cashier": {
+                "username": "AL1709",
+                "name": "Ayu Lestari"
+            },
+            "total_harga": 80000,
+            "metode_bayar": "Tunai",
+            "uang_diterima": 100000,
+            "kembalian": 20000,
+            "status": "lunas",
+            "paid_at": "2026-12-05 15:45:00"
+        },
+        "already_paid": false
+    }
+}
+
+Business Rules:
+- Kasir harus memiliki shift aktif.
+- Transaksi harus milik kasir dan shift tersebut.
+- Metode pembayaran mengikuti data checkout.
+- Tunai: uang_diterima minimal sebesar total harga.
+- Kembalian dihitung oleh backend.
+- QRIS merupakan simulasi, bukan payment gateway.
+- QRIS: uang_diterima sama dengan total harga.
+- Stok divalidasi ulang menggunakan database lock.
+- Pengurangan stok berdasarkan SOP dan modifier.
+- Stock movements dicatat otomatis.
+- Status transaksi diperbarui menjadi lunas.
+- Seluruh perubahan dilakukan secara atomic.
+- Jika proses gagal, seluruh perubahan di-rollback.
+- Transaksi batal tidak dapat dibayar.
+- Tidak tersedia refund.
+
+Double Payment:
+- Request ulang transaksi lunas pada shift aktif
+  menghasilkan 200 OK.
+- already_paid bernilai true.
+- Stok tidak berkurang kembali.
+- Tidak menghasilkan stock movement tambahan.
+- Gunakan detail.php untuk memperoleh detail
+  transaksi lengkap dan konsisten.
+
+Error Codes:
+- 401: Session tidak valid.
+- 403: Role atau CSRF tidak valid.
+- 404: Transaksi tidak ditemukan.
+- 409: Shift, status transaksi, atau stok tidak valid.
+- 422: Nominal atau input pembayaran tidak valid.
+- 500: Kesalahan server.
+
+
+## Cancel Transaction
+
+Endpoint: POST /api/transactions/cancel.php
+
+Authentication: Required
+Role: Kasir
+CSRF Token: Required
+Content-Type: application/json
+
+Request Body:
+
+{
+    "transaction_id": 4
+}
+
+Success Response (200):
+
+{
+    "status": "success",
+    "message": "Transaksi berhasil dibatalkan.",
+    "data": {
+        "transaction": {
+            "id": 4,
+            "no_pesanan": "SB-261205-54217704BF",
+            "shift_id": 4,
+            "cashier": {
+                "username": "AL1709",
+                "name": "Ayu Lestari"
+            },
+            "total_harga": 22000,
+            "metode_bayar": "QRIS",
+            "status": "batal"
+        },
+        "already_cancelled": false
+    }
+}
+
+Business Rules:
+- Hanya transaksi pending yang dapat dibatalkan.
+- Transaksi harus milik kasir dan shift aktif.
+- Transaksi lunas tidak dapat dibatalkan.
+- Pembatalan tidak menghapus data transaksi.
+- Tidak mengubah stok.
+- Tidak menghasilkan stock movement.
+- Request pembatalan ulang menghasilkan 200 OK
+  dan already_cancelled: true.
+- Transaksi batal tidak dihitung sebagai penjualan.
+
+Error Codes:
+- 401: Session tidak valid.
+- 403: Role atau CSRF tidak valid.
+- 404: Transaksi tidak ditemukan.
+- 409: Shift atau status transaksi tidak valid.
+- 422: Input tidak valid.
+- 500: Kesalahan server.
+
+
+## Transaction Detail
+
+Endpoint: GET /api/transactions/detail.php
+
+Authentication: Required
+Role: Admin, Kasir
+CSRF Token: Not required
+
+Query Parameters:
+- transaction_id: integer positif, required.
+
+Success Response (200):
+
+{
+    "status": "success",
+    "message": "Detail transaksi berhasil diambil.",
+    "data": {
+        "transaction": {
+            "id": 1,
+            "no_pesanan": "SB-261205-A1B2C3D4E5",
+            "shift_id": 4,
+            "outlet": "Pondok Labu",
+            "cashier": {
+                "username": "AL1709",
+                "name": "Ayu Lestari"
+            },
+            "total_qty": 3,
+            "total_harga": 80000,
+            "metode_bayar": "Tunai",
+            "uang_diterima": 100000,
+            "kembalian": 20000,
+            "status": "lunas",
+            "created_at": "2026-12-05 15:30:00",
+            "paid_at": "2026-12-05 15:45:00",
+            "updated_at": "2026-12-05 15:45:00",
+            "can_print_receipt": true,
+            "items": [
+                {
+                    "id": 1,
+                    "menu_id": 3,
+                    "nama_menu": "Cafe Latte",
+                    "qty": 2,
+                    "harga_satuan": 30000,
+                    "subtotal": 60000,
+                    "sugar_level": "less",
+                    "ice_level": "no",
+                    "catatan_barista": "Tidak terlalu manis"
+                },
+                {
+                    "id": 2,
+                    "menu_id": 5,
+                    "nama_menu": "Butter Croissant",
+                    "qty": 1,
+                    "harga_satuan": 20000,
+                    "subtotal": 20000,
+                    "sugar_level": null,
+                    "ice_level": null,
+                    "catatan_barista": null
+                }
+            ]
+        }
+    }
+}
+
+Business Rules:
+- Admin dapat melihat seluruh transaksi.
+- Kasir hanya dapat melihat transaksi miliknya.
+- Shift aktif tidak diperlukan untuk melihat detail.
+- Nama dan harga menu menggunakan snapshot.
+- Staff ID menggunakan username.
+- Detail transaksi batal tetap dapat dilihat.
+- can_print_receipt hanya true untuk transaksi lunas.
+- Struk dibuat oleh FE menggunakan HTML dan print.
+- Endpoint tidak mengubah database.
+
+Error Codes:
+- 401: Session tidak valid.
+- 403: Tidak memiliki hak akses.
+- 404: Transaksi tidak ditemukan.
+- 422: ID transaksi tidak valid.
+
+
+# Transaction Status Lifecycle
+
+menunggu_pembayaran -> lunas
+menunggu_pembayaran -> batal
+
+Status lunas dan batal merupakan status akhir.
+Tidak ada refund atau pengembalian status ke pending.
+
+
+# Modifier Rules
+
+- no: 0%
+- less: 60%
+- normal: 100%
+- Coffee dan Non-Coffee mendukung modifier.
+- Bakery menggunakan null.
+- Default modifier minuman adalah normal.
+- Modifier tidak mengubah harga.
+
+# Frontend Transaction Flow
+
+1. Login kasir.
+2. GET Current Shift.
+3. Start Shift jika belum ada shift aktif.
+4. GET Menu.
+5. Validate Cart sebelum memperbarui keranjang.
+6. Checkout.
+7. Confirm Payment atau Cancel Transaction.
+8. GET Transaction Detail.
+9. Tampilkan struk jika transaksi lunas.
+10. Refresh ketersediaan menu.
+11. End Shift setelah seluruh transaksi selesai.
+
+Important:
+- Gunakan credentials: include pada fetch.
+- Gunakan X-CSRF-Token untuk request POST.
+- Gunakan token terbaru setelah login ulang.
+- Jangan menggunakan harga dari FE sebagai sumber perhitungan pembayaran.
+- FE wajib menangani response 409 ketika stok tidak mencukupi.
+- Tampilkan username sebagai Staff ID.
+- QRIS hanya digunakan untuk simulasi.

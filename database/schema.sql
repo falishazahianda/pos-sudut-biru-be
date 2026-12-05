@@ -72,11 +72,16 @@ CREATE TABLE shifts (
     jam_mulai TIME NOT NULL,
     jam_selesai TIME NULL,
 
-    status ENUM('aktif', 'selesai')
-        NOT NULL DEFAULT 'aktif',
+    status ENUM('aktif', 'selesai') NOT NULL DEFAULT 'aktif',
+    active_slot TINYINT GENERATED ALWAYS AS (
+        CASE
+            WHEN status = 'aktif' THEN 1
+            ELSE NULL
+        END
+    ) STORED,
 
+    UNIQUE KEY uq_single_active_shift (active_slot),
     INDEX idx_shift_user_tanggal (user_id, tanggal),
-
     CONSTRAINT fk_shift_user
         FOREIGN KEY (user_id)
         REFERENCES users(id)
