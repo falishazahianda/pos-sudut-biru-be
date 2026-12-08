@@ -96,10 +96,10 @@ INSERT INTO inventory_items (
 ('Coffee Beans',     'bahan',  'g',   2400,  500),
 ('Sugar',            'bahan',  'g',   3200,  500),
 ('Creamer',          'bahan',  'g',    450,  250),
-('Cup',              'bahan',  'pcs',    4,    5),
+('Cup',              'bahan',  'pcs',   20,    5),
 ('Milk',             'bahan',  'ml',  6000, 1000),
 ('Matcha Powder',    'bahan',  'g',    300,  100),
-('Chocolate Powder', 'bahan',  'g',      0,  100),
+('Chocolate Powder', 'bahan',  'g',    450,  100),
 ('Butter Croissant', 'produk', 'pcs',    8,    5),
 ('Ice Cube',         'bahan',  'g',   5000, 1000),
 ('Mineral Water',    'bahan',  'ml', 10000, 2000);
