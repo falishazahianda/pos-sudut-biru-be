@@ -35,7 +35,7 @@ INSERT INTO users (
 (
     'Feylisha Azzahra',
     'FA1707',
-    'admin@sudutbiru.id',
+    'azzahrafeylisha@gmail.com',
     '$2y$12$kKm6LQVTfi8Jqfv5/tFUVuvRGe.vLXZ47NzdJR/iC/9dKBHdlOkwC',
     'admin',
     1
