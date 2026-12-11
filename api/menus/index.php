@@ -4,6 +4,7 @@
 require_once __DIR__ . '/../../bootstrap.php';
 require_once __DIR__ . '/../../helpers/inventory.php';
 require_once __DIR__ . '/../../helpers/upload.php';
+require_once __DIR__ . '/../../helpers/inventory-write.php';
 
 requireMethod(['GET', 'POST']);
 
@@ -11,12 +12,18 @@ $user = requireLogin();
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
-    requireAdmin();
-    requireCsrf();
+    // Multipart form fields are parsed by PHP into $_POST.
+    $contentType = strtolower(trim(explode(';', $_SERVER['CONTENT_TYPE'] ?? '', 2)[0]));
+    if ($contentType === 'multipart/form-data') {
+        $data = $_POST;
+        if (empty($data) && empty($_FILES)) {
+            sendResponse(422, 'error', 'Data form tidak terbaca. Periksa multipart boundary dan batas ukuran request PHP.');
+        }
+    } else {
+        $data = getRequestData();
+    }
 
-    $data = getRequestData();
-
-    $kodeMenu = $data['kode_menu'] ?? '';
+    $kodeMenu = $data['kode_menu'] ?? ('BR-' . strtoupper(bin2hex(random_bytes(6))));
     $namaMenu = $data['nama_menu'] ?? '';
     $kategori = $data['kategori'] ?? '';
     $harga = $data['harga'] ?? '';
@@ -140,6 +147,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     try {
 
+        $pdo->beginTransaction();
+        $recipeRows = resolveRecipeRows($pdo, $data['recipes'] ?? null, $kategori);
+
         $foto = uploadMenuImage(
             $_FILES['foto'] ?? null
         );
@@ -167,8 +177,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         ]);
 
         $menuId = (int) $pdo->lastInsertId();
+        insertRecipeRows($pdo, $menuId, $recipeRows);
+        $normal = getMenuAvailability($pdo, $menuId);
+        $optional = supportsModifier($kategori)
+            ? getMenuAvailability($pdo, $menuId, 'no', 'no') : $normal;
+        $pdo->commit();
 
     } catch (InvalidArgumentException $e) {
+        if ($pdo->inTransaction()) $pdo->rollBack();
+        if ($foto !== null) deleteMenuImage($foto);
 
         sendResponse(
             422,
@@ -177,6 +194,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         );
 
     } catch (Throwable $e) {
+        if ($pdo->inTransaction()) $pdo->rollBack();
 
         // Hapus foto jika penyimpanan database gagal.
         if ($foto !== null) {
@@ -224,10 +242,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     supportsModifier($kategori),
                 'allow_ice_modifier' =>
                     supportsModifier($kategori),
-                'available' => false,
-                'max_qty' => 0,
-                'max_qty_optional' => 0,
-                'status_bahan' => 'habis'
+                'available' => $optional['available'],
+                'max_qty' => $normal['max_qty'],
+                'max_qty_optional' => $optional['max_qty'],
+                'status_bahan' => !$optional['available'] ? 'habis' : (!$normal['available'] ? 'modifier_required' : 'tersedia')
             ]
         ]
     );

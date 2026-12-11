@@ -10,6 +10,10 @@ requireAdmin();
 // 1. Ambil query parameter
 $inventoryItemId = $_GET['inventory_item_id'] ?? '';
 $search = $_GET['search'] ?? '';
+$type = $_GET['tipe_perubahan'] ?? '';
+if (!in_array($type, ['', 'restock', 'penjualan', 'penyesuaian'], true)) {
+    sendResponse(422, 'error', 'Tipe perubahan tidak valid.');
+}
 
 // 2. Validasi parameter
 if (
@@ -50,6 +54,7 @@ $sql = "
         sm.tipe_perubahan,
         sm.jumlah_perubahan,
         sm.stok_akhir,
+        sm.supplier,
         sm.keterangan,
         sm.created_at
     FROM stock_movements sm
@@ -63,10 +68,14 @@ $sql = "
     LEFT JOIN transactions t
         ON t.id = sm.transaction_id
 
-    WHERE sm.tipe_perubahan = 'penjualan'
+    WHERE 1 = 1
 ";
 
 $params = [];
+if ($type !== '') {
+    $sql .= ' AND sm.tipe_perubahan = ?';
+    $params[] = $type;
+}
 
 // Filter berdasarkan bahan
 if ($inventoryItemId !== '') {
@@ -139,6 +148,7 @@ foreach ($movements as $movement) {
         'jumlah_perubahan' => $jumlahPerubahan,
         'stok_akhir' => $stokAkhir,
 
+        'supplier' => $movement['supplier'],
         'keterangan' => $movement['keterangan'],
         'created_at' => $movement['created_at']
     ];
@@ -148,7 +158,7 @@ foreach ($movements as $movement) {
 sendResponse(
     200,
     'success',
-    'Riwayat pemakaian stok berhasil diambil.',
+    'Riwayat pergerakan stok berhasil diambil.',
     [
         'movements' => $result,
         'total' => count($result)
