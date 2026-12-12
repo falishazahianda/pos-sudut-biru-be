@@ -7,7 +7,7 @@ require_once __DIR__ . '/../../bootstrap.php';
 requireMethod('GET');
 
 // 2. Periksa session pengguna
-$user = requireLogin();
+$user = requireLogin(true);
 
 // 3. Kirim data pengguna
 sendResponse(200, 'success', 'Session aktif.', [

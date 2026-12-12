@@ -6,7 +6,7 @@ require_once __DIR__ . '/../../bootstrap.php';
 requireMethod('POST');
 
 // 1. Validasi session dan CSRF
-$user = requireLogin();
+$user = requireLogin(true);
 requireCsrf();
 
 $data = getRequestData();

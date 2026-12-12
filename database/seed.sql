@@ -34,7 +34,7 @@ INSERT INTO users (
 ) VALUES
 (
     'Feylisha Azzahra',
-    'FA1707',
+    'feylisha.admin',
     'azzahrafeylisha@gmail.com',
     '$2y$12$kKm6LQVTfi8Jqfv5/tFUVuvRGe.vLXZ47NzdJR/iC/9dKBHdlOkwC',
     'admin',
@@ -42,15 +42,15 @@ INSERT INTO users (
 ),
 (
     'Dimas Saputra',
-    'DS1708',
-    'kasir@sudutbiru.id',
+    'dimas.kasir',
+    'nasywahaura04@gmail.com',
     '$2y$12$6pWqJpyx37CxcLCTapYzFe1yM8O4pl4rh7Xp5YP5kZmDmOzjYkPFi',
     'kasir',
     1
 ),
 (
     'Falisha Zahianda',
-    'FZ1709',
+    'falisha.kasir',
     'falishaza@gmail.com',
     '$2y$12$uX1vMwmVwNxGPxGaLPS34u/WVPCImnjoyKKFSAJrfCDuHk9WHq4cK',
     'kasir',

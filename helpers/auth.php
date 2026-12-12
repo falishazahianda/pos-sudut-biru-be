@@ -1,7 +1,7 @@
 <?php
 
 // 1. Memastikan pengguna sudah login
-function requireLogin(): array
+function requireLogin(bool $allowPasswordChange = false): array
 {
     global $pdo;
 
@@ -33,11 +33,11 @@ function requireLogin(): array
 
     $user = $stmt->fetch(PDO::FETCH_ASSOC);
 
-    if (
-        !$user ||
-        (int) $user['is_active'] !== 1 ||
-        (int) $user['session_version'] !==
-        (int) ($_SESSION['session_version'] ?? -1)
+        if (
+            !$user ||
+            (int) $user['is_active'] !== 1 ||
+            (int) $user['session_version'] !==
+            (int) ($_SESSION['session_version'] ?? -1)
     ) {
         $_SESSION = [];
         session_destroy();
@@ -46,6 +46,21 @@ function requireLogin(): array
             401,
             'error',
             'Session sudah tidak valid.'
+        );
+    }
+
+    // Membatasi akses pengguna yang wajib mengganti password
+    if (
+        (int) $user['must_change_password'] === 1 &&
+        !$allowPasswordChange
+    ) {
+        sendResponse(
+            403,
+            'error',
+            'Anda wajib mengganti kata sandi sebelum menggunakan fitur lainnya.',
+            [
+                'code' => 'PASSWORD_CHANGE_REQUIRED'
+            ]
         );
     }
 

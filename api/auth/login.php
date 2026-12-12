@@ -1,4 +1,3 @@
-
 <?php
 
 require_once __DIR__ . '/../../bootstrap.php';
@@ -14,28 +13,35 @@ $data = getRequestData();
 
 $username = $data['username'] ?? '';
 $password = $data['password'] ?? '';
+$role     = $data['role'] ?? '';
 
 
 // 3. Validasi input
 if (
     !is_string($username) ||
-    !is_string($password)
+    !is_string($password) ||
+    !is_string($role)
 ) {
     sendResponse(422, 'error', 'Format input tidak valid.');
 }
 
 $username = trim($username);
 
-if ($username === '' || $password === '') {
+if ($username === '' || $password === '' || $role === '') {
     sendResponse(
         422,
         'error',
-        'Username dan password wajib diisi.'
+        'Username, password, dan role wajib diisi.'
     );
 }
 
 
-// 5. Cari akun berdasarkan username
+// 4. Validasi role
+if (!in_array($role, ['admin', 'kasir'], true)) {
+    sendResponse(422, 'error', 'Role tidak valid.');
+}
+
+// 3. Cari akun berdasarkan username
 $stmt = $pdo->prepare("
     SELECT
         id,
@@ -58,7 +64,7 @@ $stmt->execute([$username]);
 $user = $stmt->fetch(PDO::FETCH_ASSOC);
 
 
-// 6. Validasi akun dan password
+// 4. Validasi akun dan password
 if (
     !$user ||
     !password_verify($password, $user['password_hash']) ||
@@ -73,7 +79,7 @@ if (
 }
 
 
-// 7. Buat session login
+// 5. Buat session login
 session_regenerate_id(true);
 
 $_SESSION = [
@@ -84,9 +90,8 @@ $_SESSION = [
 ];
 
 
-// 8. Kirim response login berhasil
+// 6. Kirim response login berhasil
 sendResponse(200, 'success', 'Login berhasil.', [
-
     'user' => [
         'id'          => (int) $user['id'],
         'name'        => $user['name'],
