@@ -1,12 +1,13 @@
 
 <?php
+
 use PHPMailer\PHPMailer\PHPMailer;
 
 function sendResetPasswordEmail(
     string $email,
     string $name,
     string $resetLink
-): void {
+): bool {
 
     $mail = new PHPMailer(true);
 
@@ -34,6 +35,11 @@ function sendResetPasswordEmail(
     $safeName = htmlspecialchars($name, ENT_QUOTES, 'UTF-8');
     $safeLink = htmlspecialchars($resetLink, ENT_QUOTES, 'UTF-8');
     $expiry = (int) ($_ENV['RESET_TOKEN_EXPIRY'] ?? 30);
+    if ($expiry < 1) {
+    throw new RuntimeException(
+        'RESET_TOKEN_EXPIRY tidak valid.'
+    );
+}
 
     // Isi email
     $mail->isHTML(true);
@@ -73,5 +79,5 @@ function sendResetPasswordEmail(
         $resetLink . "\n\n" .
         "Link berlaku selama {$expiry} menit.";
 
-    $mail->send();
+    return $mail->send();
 }

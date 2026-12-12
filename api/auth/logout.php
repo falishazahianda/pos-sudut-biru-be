@@ -4,7 +4,7 @@ require_once __DIR__ . '/../../bootstrap.php';
 // 1. Validasi method
 requireMethod('POST');
 // 2. Pastikan pengguna sudah login
-requireLogin();
+requireLogin(true);
 // 3. Validasi CSRF token
 requireCsrf();
 // 4. Hapus seluruh data session
