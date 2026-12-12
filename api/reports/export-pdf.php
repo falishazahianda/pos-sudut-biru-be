@@ -165,7 +165,7 @@ try {
             }
 
             body {
-                font-family: DejaVu Sans, sans-serif;
+                font-family: Helvetica, sans-serif;
                 color: #1f2937;
                 font-size: 10px;
                 line-height: 1.5;
@@ -385,7 +385,7 @@ try {
     */
 
     $options = new Options();
-    $options->set('defaultFont', 'DejaVu Sans');
+    $options->set('defaultFont', 'Helvetica');
     $options->set('isRemoteEnabled', false);
 
     $dompdf = new Dompdf($options);
@@ -417,10 +417,12 @@ try {
     );
 
 } catch (Throwable $e) {
-    error_log(
-        '[PDF Export API] ' . $e->getMessage()
-    );
-
+    error_log(sprintf(
+        '[PDF Export API] %s | %s baris %d',
+        $e->getMessage(),
+        $e->getFile(),
+    $e->getLine()
+    ));
     sendResponse(
         500,
         'error',
