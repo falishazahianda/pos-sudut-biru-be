@@ -13,32 +13,14 @@ $data = getRequestData();
 
 $username = $data['username'] ?? '';
 $password = $data['password'] ?? '';
-$role     = $data['role'] ?? '';
 
-
-// 3. Validasi input
-if (
-    !is_string($username) ||
-    !is_string($password) ||
-    !is_string($role)
-) {
+if (!is_string($username) || !is_string($password)) {
     sendResponse(422, 'error', 'Format input tidak valid.');
 }
 
 $username = trim($username);
-
-if ($username === '' || $password === '' || $role === '') {
-    sendResponse(
-        422,
-        'error',
-        'Username, password, dan role wajib diisi.'
-    );
-}
-
-
-// 4. Validasi role
-if (!in_array($role, ['admin', 'kasir'], true)) {
-    sendResponse(422, 'error', 'Role tidak valid.');
+if ($username === '' || $password === '') {
+    sendResponse(422, 'error', 'Nama pengguna dan kata sandi wajib diisi.');
 }
 
 // 3. Cari akun berdasarkan username
