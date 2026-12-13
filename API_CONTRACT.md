@@ -66,12 +66,11 @@ Request body:
 ```json
 {
     "username": "FA1707",
-    "password": "PASSWORD_ASLI",
-    "role": "admin"
+    "password": "PASSWORD_ASLI"
 }
 ```
 
-Role yang tersedia: `admin` dan `kasir`.
+Backend mengambil peran dari database. FE mengirim username dan password saja. Jika data.user.must_change_password bernilai true, tampilkan ganti sandi terlebih dahulu. Gunakan data.user.role untuk memilih workspace admin atau kasir.
 
 Response 200:
 
