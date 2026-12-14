@@ -15,9 +15,7 @@ try {
         sendResponse(
             422,
             'error',
-            'Format month harus YYYY-MM.'
-        );
-    }
+            'Format month harus YYYY-MM.');}
 
     $report = getMonthlyReportData($pdo, $month);
 
@@ -25,24 +23,20 @@ try {
         200,
         'success',
         'Laporan bulanan berhasil diambil.',
-        $report
-    );
+        $report);
 
 } catch (InvalidArgumentException $e) {
     sendResponse(
         422,
         'error',
-        $e->getMessage()
-    );
+        $e->getMessage());
 
 } catch (Throwable $e) {
     error_log(
-        '[Monthly Report API] ' . $e->getMessage()
-    );
+        '[Monthly Report API] ' . $e->getMessage());
 
     sendResponse(
         500,
         'error',
-        'Terjadi kesalahan saat mengambil laporan bulanan.'
-    );
+        'Terjadi kesalahan saat mengambil laporan bulanan.');
 }

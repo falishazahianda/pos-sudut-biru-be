@@ -45,9 +45,7 @@ try {
         sendResponse(
             401,
             'error',
-            'Session kasir tidak valid.'
-        );
-    }
+            'Session kasir tidak valid.');}
 
     // 2. Cari shift aktif milik kasir
     $stmt = $pdo->prepare("
@@ -73,9 +71,7 @@ try {
         sendResponse(
             409,
             'error',
-            'Anda tidak memiliki shift aktif.'
-        );
-    }
+            'Anda tidak memiliki shift aktif.');}
 
     $shiftId = (int) $shift['id'];
 
@@ -101,9 +97,7 @@ try {
             'Selesaikan atau batalkan transaksi sebelum mengakhiri shift.',
             [
                 'pending_transactions' => $pending
-            ]
-        );
-    }
+            ]);}
 
     // 4. Hitung ringkasan penjualan shift
     $stmt = $pdo->prepare("
@@ -174,18 +168,15 @@ try {
 } catch (Throwable $e) {
 
     if ($pdo->inTransaction()) {
-        $pdo->rollBack();
-    }
+        $pdo->rollBack();}
 
     error_log(
-        'End shift failed: ' . $e->getMessage()
-    );
+        'End shift failed: ' . $e->getMessage());
 
     sendResponse(
         500,
         'error',
-        'Terjadi kesalahan saat mengakhiri shift.'
-    );
+        'Terjadi kesalahan saat mengakhiri shift.');
 }
 
 // 8. Response
@@ -196,8 +187,7 @@ sendResponse(
     [
         'cashier' => [
             'username' => $cashier['username'],
-            'name' => $cashier['name']
-        ],
+            'name' => $cashier['name']],
 
         'has_active_shift' => false,
         'can_transact' => false,
@@ -207,8 +197,7 @@ sendResponse(
             'tanggal' => $shift['tanggal'],
             'jam_mulai' => $shift['jam_mulai'],
             'jam_selesai' => $jamSelesai,
-            'status' => 'selesai'
-        ],
+            'status' => 'selesai'],
 
         'summary' => [
             'total_transactions' =>
@@ -221,7 +210,6 @@ sendResponse(
                 (int) $summary['total_tunai'],
 
             'total_qris' =>
-                (int) $summary['total_qris']
-        ]
+                (int) $summary['total_qris']]
     ]
 );

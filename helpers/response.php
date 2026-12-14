@@ -11,11 +11,9 @@ function sendResponse(
     $payload = [
         'status'  => $status,
         'message' => $message,
-        'data'    => $data
-    ];
+        'data'    => $data];
     echo json_encode(
         $payload,
-        JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
-    );
+        JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     exit;
 }

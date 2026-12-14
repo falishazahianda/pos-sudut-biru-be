@@ -7,9 +7,7 @@ function requireLogin(bool $allowPasswordChange = false): array{
         sendResponse(
             401,
             'error',
-            'Silakan login terlebih dahulu.'
-        );
-    }
+            'Silakan login terlebih dahulu.');}
     $stmt = $pdo->prepare("
         SELECT id, name, username, email, role, shift_id, is_active, must_change_password, session_version
         FROM users
@@ -30,9 +28,7 @@ function requireLogin(bool $allowPasswordChange = false): array{
         sendResponse(
             401,
             'error',
-            'Session sudah tidak valid.'
-        );
-    }
+            'Session sudah tidak valid.');}
 
     // Membatasi akses pengguna yang wajib mengganti password
     if (
@@ -45,9 +41,7 @@ function requireLogin(bool $allowPasswordChange = false): array{
             'Anda wajib mengganti kata sandi sebelum menggunakan fitur lainnya.',
             [
                 'code' => 'PASSWORD_CHANGE_REQUIRED'
-            ]
-        );
-    }
+            ]);}
     return $user;
 }
 
@@ -58,9 +52,7 @@ function requireRole(string $role): array{
         sendResponse(
             403,
             'error',
-            'Anda tidak memiliki hak akses.'
-        );
-    }
+            'Anda tidak memiliki hak akses.');}
     return $user;
 }
 
@@ -84,7 +76,5 @@ function requireCsrf(): void {
         sendResponse(
             403,
             'error',
-            'CSRF token tidak valid.'
-        );
-    }
+            'CSRF token tidak valid.');}
 }

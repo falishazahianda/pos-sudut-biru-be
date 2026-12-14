@@ -50,9 +50,7 @@ if ($method === 'GET') {
             'active_cashier' => $shift ? [
                 'username' => $shift['username'],
                 'name' => $shift['name']
-            ] : null
-        ]
-    );
+            ] : null]);
 }
 
 // POST — START SHIFT
@@ -85,9 +83,8 @@ try {
         sendResponse(
             401,
             'error',
-            'Session kasir tidak valid.'
-        );
-    }
+            'Session kasir tidak valid.');}
+            
     // 2. Cek shift aktif seluruh sistem
     $stmt = $pdo->query("
         SELECT
@@ -114,11 +111,7 @@ try {
             [
                 'active_cashier' => [
                     'username' => $activeShift['username'],
-                    'name' => $activeShift['name']
-                ]
-            ]
-        );
-    }
+                    'name' => $activeShift['name']]]);}
 
     // 3. Tentukan tanggal dan jam mulai
     $now = new DateTimeImmutable(
@@ -134,8 +127,7 @@ try {
             user_id,
             tanggal,
             jam_mulai,
-            status
-        )
+            status)
         VALUES (?, ?, ?, 'aktif')
     ");
     $stmt->execute([
@@ -158,8 +150,7 @@ try {
     $pdo->commit();
 } catch (Throwable $e) {
     if ($pdo->inTransaction()) {
-        $pdo->rollBack();
-    }
+        $pdo->rollBack();}
 
     // Proteksi jika dua kasir start bersamaan
     if (
@@ -169,17 +160,13 @@ try {
         sendResponse(
             409,
             'error',
-            'Sudah terdapat shift aktif.'
-        );
-    }
+            'Sudah terdapat shift aktif.');}
     error_log(
-        'Start shift failed: ' . $e->getMessage()
-    );
+        'Start shift failed: ' . $e->getMessage());
     sendResponse(
         500,
         'error',
-        'Terjadi kesalahan saat memulai shift.'
-    );
+        'Terjadi kesalahan saat memulai shift.');
 }
 
 // 6. Response
@@ -190,8 +177,7 @@ sendResponse(
     [
         'cashier' => [
             'username' => $cashier['username'],
-            'name' => $cashier['name']
-        ],
+            'name' => $cashier['name']],
 
         'has_active_shift' => true,
         'outlet_has_active_shift' => true,
@@ -203,12 +189,9 @@ sendResponse(
             'tanggal' => $tanggal,
             'jam_mulai' => $jamMulai,
             'jam_selesai' => null,
-            'status' => 'aktif'
-        ],
+            'status' => 'aktif'],
 
         'active_cashier' => [
             'username' => $cashier['username'],
-            'name' => $cashier['name']
-        ]
-    ]
+            'name' => $cashier['name']]]
 );

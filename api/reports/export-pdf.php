@@ -15,36 +15,19 @@ requireAdmin();
 date_default_timezone_set('Asia/Jakarta');
 
 try {
-    /*
-    |--------------------------------------------------------------------------
-    | 1. Ambil dan validasi periode laporan
-    |--------------------------------------------------------------------------
-    */
-
+    /* 1. Ambil dan validasi periode laporan */
     $month = $_GET['month'] ?? '';
 
     if (!is_string($month)) {
         sendResponse(
             422,
             'error',
-            'Format month harus YYYY-MM.'
-        );
-    }
+            'Format month harus YYYY-MM.');}
 
-    /*
-    |--------------------------------------------------------------------------
-    | 2. Ambil data dari helper yang sama dengan Monthly Report
-    |--------------------------------------------------------------------------
-    */
-
+    /* 2. Ambil data dari helper yang sama dengan Monthly Report */
     $report = getMonthlyReportData($pdo, $month);
 
-    /*
-    |--------------------------------------------------------------------------
-    | 3. Hitung ringkasan dari hasil laporan
-    |--------------------------------------------------------------------------
-    */
-
+    /* 3. Hitung ringkasan dari hasil laporan */
     $totalRevenue = 0;
     $totalOrders = 0;
     $totalQris = 0;
@@ -54,8 +37,7 @@ try {
         $totalRevenue += $day['revenue'];
         $totalOrders += $day['orders'];
         $totalQris += $day['qris'];
-        $totalCash += $day['cash'];
-    }
+        $totalCash += $day['cash'];}
 
     $monthNames = [
         1 => 'Januari',
@@ -69,22 +51,15 @@ try {
         9 => 'September',
         10 => 'Oktober',
         11 => 'November',
-        12 => 'Desember'
-    ];
+        12 => 'Desember'];
 
     $monthNumber = (int) substr($report['month'], 5, 2);
     $year = substr($report['month'], 0, 4);
 
     $monthLabel = $monthNames[$monthNumber] . ' ' . $year;
-
     $generatedAt = date('d-m-Y H:i:s');
 
-    /*
-    |--------------------------------------------------------------------------
-    | 4. Format rincian penjualan harian
-    |--------------------------------------------------------------------------
-    */
-
+    /* 4. Format rincian penjualan harian */
     $dailyRowsHtml = '';
 
     if (empty($report['days'])) {
@@ -99,8 +74,7 @@ try {
         foreach ($report['days'] as $day) {
             $dateObject = new DateTimeImmutable(
                 $day['date'],
-                new DateTimeZone('Asia/Jakarta')
-            );
+                new DateTimeZone('Asia/Jakarta'));
 
             $formattedDate = $dateObject->format('d-m-Y');
 
@@ -112,22 +86,14 @@ try {
                     <td class="right">Rp ' . number_format($day['qris'], 0, ',', '.') . '</td>
                     <td class="right">Rp ' . number_format($day['cash'], 0, ',', '.') . '</td>
                 </tr>
-            ';
-        }
-    }
+            ';}}
 
-    /*
-    |--------------------------------------------------------------------------
-    | 5. Format best seller
-    |--------------------------------------------------------------------------
-    */
-
+    /* 5. Format best seller */
     if ($report['best_seller'] !== null) {
         $bestSellerName = htmlspecialchars(
             $report['best_seller']['name'],
             ENT_QUOTES,
-            'UTF-8'
-        );
+            'UTF-8');
 
         $bestSellerHtml = '
             <p class="best-name">' . $bestSellerName . '</p>
@@ -144,15 +110,9 @@ try {
     } else {
         $bestSellerHtml = '
             <p class="best-name">Belum ada penjualan</p>
-        ';
-    }
+        ';}
 
-    /*
-    |--------------------------------------------------------------------------
-    | 6. Susun HTML dokumen PDF
-    |--------------------------------------------------------------------------
-    */
-
+    /* 6. Susun HTML dokumen PDF */
     $html = '
     <!DOCTYPE html>
     <html lang="id">
@@ -161,126 +121,105 @@ try {
 
         <style>
             @page {
-                margin: 35px 40px;
-            }
+                margin: 35px 40px;}
 
             body {
                 font-family: Helvetica, sans-serif;
                 color: #1f2937;
                 font-size: 10px;
-                line-height: 1.5;
-            }
+                line-height: 1.5;}
 
             .header {
                 border-bottom: 3px solid #2563eb;
                 padding-bottom: 15px;
-                margin-bottom: 20px;
-            }
+                margin-bottom: 20px;}
 
             .brand {
                 font-size: 23px;
                 font-weight: bold;
-                color: #123b63;
-            }
+                color: #123b63;}
 
             .subtitle {
                 color: #64748b;
-                font-size: 10px;
-            }
+                font-size: 10px;}
 
             h2 {
                 font-size: 19px;
                 margin: 20px 0 5px;
-                color: #111827;
-            }
+                color: #111827;}
 
             .period {
                 color: #64748b;
-                margin-bottom: 20px;
-            }
+                margin-bottom: 20px;}
 
             .summary-table {
                 width: 100%;
                 margin-bottom: 20px;
                 border-collapse: separate;
-                border-spacing: 5px;
-            }
+                border-spacing: 5px;}
 
             .summary-card {
                 background: #eff6ff;
                 padding: 12px;
                 border-radius: 5px;
-                width: 50%;
-            }
+                width: 50%;}
 
             .summary-label {
                 color: #64748b;
-                font-size: 9px;
-            }
+                font-size: 9px;}
 
             .summary-value {
                 color: #123b63;
                 font-size: 16px;
                 font-weight: bold;
-                margin-top: 5px;
-            }
+                margin-top: 5px;}
 
             h3 {
                 font-size: 13px;
                 margin-top: 22px;
                 margin-bottom: 10px;
-                color: #111827;
-            }
+                color: #111827;}
 
             table.detail {
                 width: 100%;
-                border-collapse: collapse;
-            }
+                border-collapse: collapse;}
 
             table.detail th {
                 background: #eff6ff;
                 color: #334155;
                 padding: 9px 6px;
                 border: 1px solid #dbe3ee;
-                text-align: left;
-            }
+                text-align: left;}
 
             table.detail td {
                 padding: 8px 6px;
-                border: 1px solid #e2e8f0;
-            }
+                border: 1px solid #e2e8f0;}
 
             .center {
-                text-align: center;
-            }
+                text-align: center;}
 
             .right {
-                text-align: right;
-            }
+                text-align: right;}
 
             .empty {
                 text-align: center;
                 color: #64748b;
-                padding: 20px !important;
-            }
+                padding: 20px !important;}
 
             .best-box {
                 background: #f8fafc;
                 border: 1px solid #e2e8f0;
                 padding: 12px;
-                border-radius: 5px;
-            }
+                border-radius: 5px;}
 
             .best-name {
                 font-size: 14px;
                 font-weight: bold;
-                margin: 0;
-            }
+                margin: 0;}
 
             .best-detail {
                 color: #64748b;
-                margin: 4px 0 0;
-            }
+                margin: 4px 0 0;}
 
             .footer {
                 margin-top: 25px;
@@ -288,8 +227,7 @@ try {
                 border-top: 1px solid #e2e8f0;
                 color: #64748b;
                 font-size: 8px;
-                text-align: center;
-            }
+                text-align: center;}
         </style>
     </head>
 
@@ -378,12 +316,7 @@ try {
     </html>
     ';
 
-    /*
-    |--------------------------------------------------------------------------
-    | 7. Generate PDF menggunakan Dompdf
-    |--------------------------------------------------------------------------
-    */
-
+    /* 7. Generate PDF menggunakan Dompdf */
     $options = new Options();
     $options->set('defaultFont', 'Helvetica');
     $options->set('isRemoteEnabled', false);
@@ -397,8 +330,7 @@ try {
     $filename = 'laporan-penjualan-' . $report['month'] . '.pdf';
 
     if (ob_get_length()) {
-        ob_end_clean();
-    }
+        ob_end_clean();}
 
     header('Content-Type: application/pdf');
     header(
@@ -413,19 +345,17 @@ try {
     sendResponse(
         422,
         'error',
-        $e->getMessage()
-    );
+        $e->getMessage());
 
 } catch (Throwable $e) {
     error_log(sprintf(
         '[PDF Export API] %s | %s baris %d',
         $e->getMessage(),
         $e->getFile(),
-    $e->getLine()
+        $e->getLine()
     ));
     sendResponse(
         500,
         'error',
-        'Terjadi kesalahan saat membuat laporan PDF.'
-    );
+        'Terjadi kesalahan saat membuat laporan PDF.');
 }

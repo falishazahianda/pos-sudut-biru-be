@@ -10,22 +10,14 @@ $user = requireLogin();
 $userId = (int) $user['id'];
 $role = $user['role'];
 
-// =====================================================
-// VALIDASI ROLE
-// =====================================================
-
+// VALIDASI ROLE // 
 if (!in_array($role, ['admin', 'kasir'], true)) {
     sendResponse(
         403,
         'error',
-        'Anda tidak memiliki hak akses.'
-    );
-}
+        'Anda tidak memiliki hak akses.');}
 
-// =====================================================
-// FILTER QUERY PARAMETERS
-// =====================================================
-
+// FILTER QUERY PARAMETERS // 
 $dateFrom = trim($_GET['date_from'] ?? '');
 $dateTo = trim($_GET['date_to'] ?? '');
 $staffId = $_GET['staff_id'] ?? '';
@@ -39,40 +31,32 @@ if ($dateFrom !== '') {
 
     $date = DateTimeImmutable::createFromFormat(
         '!Y-m-d',
-        $dateFrom
-    );
+        $dateFrom);
 
     if (!$date || $date->format('Y-m-d') !== $dateFrom) {
         sendResponse(
             422,
             'error',
-            'Format date_from harus YYYY-MM-DD.'
-        );
-    }
+            'Format date_from harus YYYY-MM-DD.');}
 
     $conditions[] = 's.tanggal >= ?';
-    $params[] = $dateFrom;
-}
+    $params[] = $dateFrom;}
 
 // Filter tanggal akhir
 if ($dateTo !== '') {
 
     $date = DateTimeImmutable::createFromFormat(
         '!Y-m-d',
-        $dateTo
-    );
+        $dateTo);
 
     if (!$date || $date->format('Y-m-d') !== $dateTo) {
         sendResponse(
             422,
             'error',
-            'Format date_to harus YYYY-MM-DD.'
-        );
-    }
+            'Format date_to harus YYYY-MM-DD.');}
 
     $conditions[] = 's.tanggal <= ?';
-    $params[] = $dateTo;
-}
+    $params[] = $dateTo;}
 
 // Validasi rentang tanggal
 if (
@@ -83,9 +67,7 @@ if (
     sendResponse(
         422,
         'error',
-        'Tanggal mulai tidak boleh melebihi tanggal akhir.'
-    );
-}
+        'Tanggal mulai tidak boleh melebihi tanggal akhir.');}
 
 // Filter status shift
 if ($status !== '') {
@@ -94,18 +76,12 @@ if ($status !== '') {
         sendResponse(
             422,
             'error',
-            'Status shift tidak valid.'
-        );
-    }
+            'Status shift tidak valid.');}
 
     $conditions[] = 's.status = ?';
-    $params[] = $status;
-}
+    $params[] = $status;}
 
-// =====================================================
-// HAK AKSES BERDASARKAN ROLE
-// =====================================================
-
+// HAK AKSES BERDASARKAN ROLE // 
 if ($role === 'kasir') {
 
     // Kasir hanya melihat riwayat miliknya sendiri
@@ -117,30 +93,22 @@ if ($role === 'kasir') {
     // Filter staff hanya untuk Admin
     $validatedStaffId = filter_var(
         $staffId,
-        FILTER_VALIDATE_INT
-    );
+        FILTER_VALIDATE_INT);
 
     if (!$validatedStaffId || $validatedStaffId <= 0) {
         sendResponse(
             422,
             'error',
-            'Staff ID tidak valid.'
-        );
-    }
+            'Staff ID tidak valid.');}
 
     $conditions[] = 's.user_id = ?';
-    $params[] = $validatedStaffId;
-}
+    $params[] = $validatedStaffId;}
 
-// =====================================================
-// QUERY SHIFT HISTORY
-// =====================================================
-
+// QUERY SHIFT HISTORY // 
 $whereSql = '';
 
 if (!empty($conditions)) {
-    $whereSql = 'WHERE ' . implode(' AND ', $conditions);
-}
+    $whereSql = 'WHERE ' . implode(' AND ', $conditions);}
 
 try {
 
@@ -227,10 +195,7 @@ try {
 
     $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-    // =================================================
-    // FORMAT RESPONSE DATA
-    // =================================================
-
+    // FORMAT RESPONSE DATA // 
     $shifts = [];
 
     foreach ($rows as $row) {
@@ -241,8 +206,7 @@ try {
             'staff' => [
                 'id' => (int) $row['user_id'],
                 'username' => $row['username'],
-                'name' => $row['cashier_name']
-            ],
+                'name' => $row['cashier_name']],
 
             'tanggal' => $row['tanggal'],
             'jam_mulai' => $row['jam_mulai'],
@@ -260,9 +224,7 @@ try {
                     (int) $row['total_tunai'],
 
                 'total_qris' =>
-                    (int) $row['total_qris']
-            ]
-        ];
+                    (int) $row['total_qris']]];
     }
 
     sendResponse(
@@ -271,19 +233,15 @@ try {
         'Riwayat shift berhasil diambil.',
         [
             'total' => count($shifts),
-            'shifts' => $shifts
-        ]
-    );
+            'shifts' => $shifts]);
 
 } catch (Throwable $e) {
 
     error_log(
-        'Get shift history failed: ' . $e->getMessage()
-    );
+        'Get shift history failed: ' . $e->getMessage());
 
     sendResponse(
         500,
         'error',
-        'Terjadi kesalahan saat mengambil riwayat shift.'
-    );
+        'Terjadi kesalahan saat mengambil riwayat shift.');
 }

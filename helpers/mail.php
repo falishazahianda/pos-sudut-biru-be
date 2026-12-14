@@ -19,21 +19,23 @@ function sendResetPasswordEmail(
     $mail->Port = (int) $_ENV['MAIL_PORT'];
     $mail->CharSet = 'UTF-8';
     $mail->Timeout = 15;
+
     // Pengirim
     $mail->setFrom(
         $_ENV['MAIL_FROM_ADDRESS'],
         $_ENV['MAIL_FROM_NAME']
     );
+
     // Penerima
     $mail->addAddress($email, $name);
+    
     // Sanitasi konten
     $safeName = htmlspecialchars($name, ENT_QUOTES, 'UTF-8');
     $safeLink = htmlspecialchars($resetLink, ENT_QUOTES, 'UTF-8');
     $expiry = (int) ($_ENV['RESET_TOKEN_EXPIRY'] ?? 30);
     if ($expiry < 1) {
     throw new RuntimeException(
-        'RESET_TOKEN_EXPIRY tidak valid.'
-    );
+        'RESET_TOKEN_EXPIRY tidak valid.');
 }
 
     // Isi email
