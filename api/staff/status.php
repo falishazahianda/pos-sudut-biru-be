@@ -1,14 +1,11 @@
-
 <?php
 
 require_once __DIR__ . '/../../bootstrap.php';
-
 requireMethod('POST');
 requireAdmin();
 requireCsrf();
 
 $data = getRequestData();
-
 $id = filter_var($data['id'] ?? null, FILTER_VALIDATE_INT);
 
 if (!$id || $id <= 0) {
@@ -96,6 +93,5 @@ try {
     if ($pdo->inTransaction()) {
         $pdo->rollBack();
     }
-
     throw $e;
 }

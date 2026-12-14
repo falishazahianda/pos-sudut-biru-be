@@ -8,9 +8,7 @@ function sendResetPasswordEmail(
     string $name,
     string $resetLink
 ): bool {
-
     $mail = new PHPMailer(true);
-
     // Konfigurasi SMTP
     $mail->isSMTP();
     $mail->Host = $_ENV['MAIL_HOST'];
@@ -21,16 +19,13 @@ function sendResetPasswordEmail(
     $mail->Port = (int) $_ENV['MAIL_PORT'];
     $mail->CharSet = 'UTF-8';
     $mail->Timeout = 15;
-
     // Pengirim
     $mail->setFrom(
         $_ENV['MAIL_FROM_ADDRESS'],
         $_ENV['MAIL_FROM_NAME']
     );
-
     // Penerima
     $mail->addAddress($email, $name);
-
     // Sanitasi konten
     $safeName = htmlspecialchars($name, ENT_QUOTES, 'UTF-8');
     $safeLink = htmlspecialchars($resetLink, ENT_QUOTES, 'UTF-8');
@@ -44,14 +39,11 @@ function sendResetPasswordEmail(
     // Isi email
     $mail->isHTML(true);
     $mail->Subject = 'Reset Password - Sudut Biru POS';
-
     $mail->Body = "
         <h2>Reset Password</h2>
         <p>Halo, {$safeName}.</p>
-
         <p>Kami menerima permintaan untuk mengatur
         ulang password akun Sudut Biru POS Anda.</p>
-
         <p>
             <a href='{$safeLink}'
                style='background:#2563eb;
@@ -62,13 +54,10 @@ function sendResetPasswordEmail(
                 Reset Password
             </a>
         </p>
-
         <p>Link ini berlaku selama {$expiry} menit
         dan hanya dapat digunakan satu kali.</p>
-
         <p>Jika Anda tidak mengajukan permintaan ini,
         silakan abaikan email tersebut.</p>
-
         <p>Terima kasih,<br>
         Sudut Biru POS</p>
     ";
@@ -78,6 +67,5 @@ function sendResetPasswordEmail(
         "Reset password melalui link berikut:\n" .
         $resetLink . "\n\n" .
         "Link berlaku selama {$expiry} menit.";
-
     return $mail->send();
 }

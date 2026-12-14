@@ -10,10 +10,7 @@ $user = requireLogin();
 $userId = (int) $user['id'];
 $role = $user['role'];
 
-// =====================================================
 // 1. VALIDASI ROLE
-// =====================================================
-
 if (!in_array($role, ['admin', 'kasir'], true)) {
     sendResponse(
         403,
@@ -22,23 +19,19 @@ if (!in_array($role, ['admin', 'kasir'], true)) {
     );
 }
 
-// =====================================================
-// 2. AMBIL QUERY PARAMETERS
-// =====================================================
 
+// 2. AMBIL QUERY PARAMETERS
 $search = trim($_GET['search'] ?? '');
 $dateFrom = trim($_GET['date_from'] ?? '');
 $dateTo = trim($_GET['date_to'] ?? '');
 $status = trim($_GET['status'] ?? '');
 $metodeBayar = trim($_GET['metode_bayar'] ?? '');
 $staffId = $_GET['staff_id'] ?? '';
-
 $page = filter_var(
     $_GET['page'] ?? 1,
     FILTER_VALIDATE_INT,
     ['options' => ['min_range' => 1]]
 );
-
 $perPage = filter_var(
     $_GET['per_page'] ?? 10,
     FILTER_VALIDATE_INT,
@@ -55,10 +48,7 @@ if ($page === false || $perPage === false) {
 
 $offset = ($page - 1) * $perPage;
 
-// =====================================================
 // 3. VALIDASI FILTER TANGGAL
-// =====================================================
-
 foreach ([
     'date_from' => $dateFrom,
     'date_to' => $dateTo
@@ -94,10 +84,7 @@ if (
     );
 }
 
-// =====================================================
 // 4. VALIDASI FILTER STATUS DAN PEMBAYARAN
-// =====================================================
-
 $allowedStatuses = [
     'menunggu_pembayaran',
     'lunas',
@@ -128,10 +115,7 @@ if (
     );
 }
 
-// =====================================================
 // 5. SUSUN KONDISI QUERY
-// =====================================================
-
 $conditions = [];
 $params = [];
 
@@ -184,10 +168,7 @@ if ($metodeBayar !== '') {
     $params[] = $metodeBayar;
 }
 
-// =====================================================
 // 6. HAK AKSES BERDASARKAN ROLE
-// =====================================================
-
 if ($role === 'kasir') {
 
     // Kasir hanya dapat melihat transaksi miliknya.
@@ -216,24 +197,15 @@ if ($role === 'kasir') {
     $params[] = $validatedStaffId;
 }
 
-// =====================================================
 // 7. SUSUN WHERE CLAUSE
-// =====================================================
-
 $whereSql = '';
-
 if (!empty($conditions)) {
     $whereSql = 'WHERE ' . implode(' AND ', $conditions);
 }
 
-// =====================================================
 // 8. QUERY DATA TRANSAKSI
-// =====================================================
-
 try {
-
     // Hitung total data sebelum pagination
-
     $countSql = "
         SELECT COUNT(*)
         FROM transactions t
@@ -244,9 +216,7 @@ try {
 
     $countStmt = $pdo->prepare($countSql);
     $countStmt->execute($params);
-
     $total = (int) $countStmt->fetchColumn();
-
     // Ambil data transaksi
 
     $sql = "
@@ -283,10 +253,7 @@ try {
 
     $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-    // =================================================
     // 9. FORMAT RESPONSE
-    // =================================================
-
     $transactions = [];
 
     foreach ($rows as $row) {
@@ -317,11 +284,8 @@ try {
             'paid_at' => $row['paid_at']
         ];
     }
-
-    // =================================================
+    
     // 10. RESPONSE
-    // =================================================
-
     sendResponse(
         200,
         'success',

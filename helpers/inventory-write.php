@@ -1,8 +1,6 @@
 <?php
-
 // DECIMAL(14,3): 11 digit integer + 3 digit desimal.
-function inventoryDecimal(mixed $value, bool $allowZero = false, bool $whole = false): string
-{
+function inventoryDecimal(mixed $value, bool $allowZero = false, bool $whole = false): string {
     if (!is_string($value) && !is_int($value) && !is_float($value)) {
         throw new InvalidArgumentException('Jumlah harus berupa angka.');
     }
@@ -16,8 +14,7 @@ function inventoryDecimal(mixed $value, bool $allowZero = false, bool $whole = f
     return $number;
 }
 
-function inventoryId(mixed $value): int
-{
+function inventoryId(mixed $value): int {
     if (!is_int($value) && !is_string($value)) {
         throw new InvalidArgumentException('ID bahan tidak valid.');
     }
@@ -27,8 +24,7 @@ function inventoryId(mixed $value): int
 }
 
 // Pemetaan nama kanonik dari seed ke ID aktual, tidak mengandalkan urutan INSERT.
-function resolveRecipeRows(PDO $pdo, mixed $input, string $category): array
-{
+function resolveRecipeRows(PDO $pdo, mixed $input, string $category): array {
     if (is_string($input)) {
         $input = json_decode($input, true);
     }
@@ -74,23 +70,18 @@ function resolveRecipeRows(PDO $pdo, mixed $input, string $category): array
     }
     return $result;
 }
-
-function insertRecipeRows(PDO $pdo, int $menuId, array $rows): void
-{
+function insertRecipeRows(PDO $pdo, int $menuId, array $rows): void {
     $stmt = $pdo->prepare('INSERT INTO recipes (menu_id, inventory_item_id, jumlah_bahan, modifier_type) VALUES (?, ?, ?, ?)');
     foreach ($rows as $row) {
         $stmt->execute([$menuId, $row['inventory_item_id'], $row['jumlah_bahan'], $row['modifier_type']]);
     }
 }
-
-function recordStockIn(PDO $pdo, int $itemId, int $userId, string $amount, string $balance, ?string $supplier, string $note): void
-{
+function recordStockIn(PDO $pdo, int $itemId, int $userId, string $amount, string $balance, ?string $supplier, string $note): void {
     $stmt = $pdo->prepare("INSERT INTO stock_movements (inventory_item_id, user_id, transaction_id, tipe_perubahan, jumlah_perubahan, stok_akhir, supplier, keterangan) VALUES (?, ?, NULL, 'restock', ?, ?, ?, ?)");
     $stmt->execute([$itemId, $userId, $amount, $balance, $supplier, $note]);
 }
 
-function inventoryItemResponse(PDO $pdo, int $id): array
-{
+function inventoryItemResponse(PDO $pdo, int $id): array {
     $stmt = $pdo->prepare('SELECT id, nama_item, tipe, satuan, stok, minimum_stok, updated_at FROM inventory_items WHERE id = ?');
     $stmt->execute([$id]);
     $item = $stmt->fetch(PDO::FETCH_ASSOC);

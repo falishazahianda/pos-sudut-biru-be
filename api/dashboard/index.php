@@ -6,15 +6,11 @@ require_once __DIR__ . '/../../bootstrap.php';
 requireMethod('GET');
 requireAdmin();
 
-// =====================================================
 // 1. VALIDASI TANGGAL
-// =====================================================
 
 $timezone = new DateTimeZone('Asia/Jakarta');
 $today = new DateTimeImmutable('today', $timezone);
-
 $dateInput = trim($_GET['date'] ?? $today->format('Y-m-d'));
-
 $date = DateTimeImmutable::createFromFormat(
     '!Y-m-d',
     $dateInput,
@@ -40,13 +36,10 @@ if ($date > $today) {
 $selectedDate = $date->format('Y-m-d');
 $previousDate = $date->modify('-1 day')->format('Y-m-d');
 
-// Rentang tujuh hari, termasuk tanggal pilihan.
+// tujuh hari, sampe tanggal pilihan.
 $trendStart = $date->modify('-6 days')->format('Y-m-d');
 
-// =====================================================
 // 2. RINGKASAN OMZET DAN TRANSAKSI
-// =====================================================
-
 try {
     $summarySql = "
         SELECT
@@ -57,34 +50,25 @@ try {
           AND paid_at >= ?
           AND paid_at < DATE_ADD(?, INTERVAL 1 DAY)
     ";
-
     $stmt = $pdo->prepare($summarySql);
-
     $stmt->execute([
         $selectedDate,
         $selectedDate
     ]);
-
     $currentSummary = $stmt->fetch(PDO::FETCH_ASSOC);
-
     $stmt->execute([
         $previousDate,
         $previousDate
     ]);
-
     $previousSummary = $stmt->fetch(PDO::FETCH_ASSOC);
-
     $summary = [
         'revenue' => (int) $currentSummary['revenue'],
         'orders' => (int) $currentSummary['orders'],
         'previous_revenue' => (int) $previousSummary['revenue'],
         'previous_orders' => (int) $previousSummary['orders']
     ];
-
-    // =================================================
+   
     // 3. JUMLAH KASIR YANG SEDANG SHIFT AKTIF
-    // =================================================
-
     $stmt = $pdo->prepare("
         SELECT COUNT(DISTINCT s.user_id)
         FROM shifts s
@@ -93,15 +77,10 @@ try {
           AND u.role = 'kasir'
           AND u.is_active = 1
     ");
-
     $stmt->execute();
-
     $activeCashiers = (int) $stmt->fetchColumn();
 
-    // =================================================
     // 4. TREN OMZET TUJUH HARI
-    // =================================================
-
     $stmt = $pdo->prepare("
         SELECT
             DATE(paid_at) AS transaction_date,
@@ -113,17 +92,14 @@ try {
         GROUP BY DATE(paid_at)
         ORDER BY transaction_date ASC
     ");
-
     $stmt->execute([
         $trendStart,
         $selectedDate
     ]);
-
     $trendRows = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
     // Siapkan tujuh tanggal dengan omzet awal 0.
     $trendMap = [];
-
     for ($i = 0; $i < 7; $i++) {
         $day = $date
             ->modify('-' . (6 - $i) . ' days')
@@ -131,14 +107,11 @@ try {
 
         $trendMap[$day] = 0;
     }
-
     foreach ($trendRows as $row) {
         $trendMap[$row['transaction_date']] =
             (int) $row['revenue'];
     }
-
     $trend = [];
-
     foreach ($trendMap as $day => $revenue) {
         $trend[] = [
             'date' => $day,
@@ -146,10 +119,7 @@ try {
         ];
     }
 
-    // =================================================
     // 5. MENU TERLARIS
-    // =================================================
-
     $stmt = $pdo->prepare("
         SELECT
             ti.nama_menu AS name,
@@ -168,16 +138,12 @@ try {
             name ASC
         LIMIT 10
     ");
-
     $stmt->execute([
         $selectedDate,
         $selectedDate
     ]);
-
     $menuRows = $stmt->fetchAll(PDO::FETCH_ASSOC);
-
     $topMenus = [];
-
     foreach ($menuRows as $row) {
         $topMenus[] = [
             'name' => $row['name'],
@@ -186,16 +152,12 @@ try {
         ];
     }
 
-    // =================================================
     // 6. LAPORAN PENJUALAN PER KASIR
-    // =================================================
-
     $stmt = $pdo->prepare("
         SELECT
             t.user_id,
             t.cashier_name AS name,
             u.username AS staff_code,
-
             COUNT(*) AS orders,
 
             COALESCE(
@@ -267,11 +229,8 @@ try {
         $selectedDate,
         $selectedDate
     ]);
-
     $cashierRows = $stmt->fetchAll(PDO::FETCH_ASSOC);
-
     $cashiers = [];
-
     foreach ($cashierRows as $row) {
         $cashiers[] = [
             'staff_code' => $row['staff_code'],
@@ -284,10 +243,7 @@ try {
         ];
     }
 
-    // =================================================
     // 7. RESPONSE DASHBOARD
-    // =================================================
-
     sendResponse(
         200,
         'success',
@@ -302,12 +258,10 @@ try {
             'cashiers' => $cashiers
         ]
     );
-
 } catch (Throwable $e) {
     error_log(
         'Admin dashboard failed: ' . $e->getMessage()
     );
-
     sendResponse(
         500,
         'error',

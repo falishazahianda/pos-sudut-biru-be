@@ -13,10 +13,7 @@ requireCsrf();
 $userId = (int) $user['id'];
 $data = getRequestData();
 
-// =====================================================
 // 1. VALIDASI REQUEST
-// =====================================================
-
 $transactionId = filter_var(
     $data['transaction_id'] ?? null,
     FILTER_VALIDATE_INT,
@@ -31,10 +28,7 @@ if ($transactionId === false) {
     );
 }
 
-// =====================================================
 // 2. MULAI DATABASE TRANSACTION
-// =====================================================
-
 try {
 
     $pdo->beginTransaction();
@@ -74,10 +68,7 @@ try {
         );
     }
 
-    // =================================================
     // 3. VALIDASI SHIFT AKTIF
-    // =================================================
-
     $stmt = $pdo->prepare("
         SELECT id
         FROM shifts
@@ -107,10 +98,7 @@ try {
 
     $shiftId = (int) $shift['id'];
 
-    // =================================================
     // 4. LOCK TRANSAKSI
-    // =================================================
-
     $stmt = $pdo->prepare("
         SELECT *
         FROM transactions
@@ -119,7 +107,6 @@ try {
           AND shift_id = ?
         FOR UPDATE
     ");
-
     $stmt->execute([
         $transactionId,
         $userId,
@@ -182,10 +169,7 @@ try {
         );
     }
 
-    // =================================================
     // 5. VALIDASI PEMBAYARAN
-    // =================================================
-
     $totalHarga = (int) $transaction['total_harga'];
     $metodeBayar = $transaction['metode_bayar'];
 
@@ -238,10 +222,7 @@ try {
         );
     }
 
-    // =================================================
     // 6. AMBIL DETAIL PESANAN
-    // =================================================
-
     $stmt = $pdo->prepare("
         SELECT
             menu_id,
@@ -267,10 +248,7 @@ try {
         );
     }
 
-    // =================================================
     // 7. HITUNG ULANG KEBUTUHAN BAHAN
-    // =================================================
-
     try {
 
         $requirements =
@@ -315,10 +293,7 @@ try {
         }
     );
 
-    // =================================================
     // 8. LOCK DAN VALIDASI STOK TERBARU
-    // =================================================
-
     $stockStmt = $pdo->prepare("
         SELECT
             id,
@@ -405,20 +380,14 @@ try {
         );
     }
 
-    // =================================================
     // 9. KURANGI STOK
-    // =================================================
-
     $updateStockStmt = $pdo->prepare("
         UPDATE inventory_items
         SET stok = ?
         WHERE id = ?
     ");
 
-    // =================================================
     // 10. CATAT STOCK MOVEMENTS
-    // =================================================
-
     $movementStmt = $pdo->prepare("
         INSERT INTO stock_movements (
             inventory_item_id,
@@ -433,14 +402,11 @@ try {
             ?, ?, ?, 'penjualan', ?, ?, ?
         )
     ");
-
     foreach ($stockUpdates as $stockUpdate) {
-
         $updateStockStmt->execute([
             $stockUpdate['stok_akhir'],
             $stockUpdate['inventory_item_id']
         ]);
-
         $movementStmt->execute([
             $stockUpdate['inventory_item_id'],
             $userId,
@@ -452,10 +418,7 @@ try {
         ]);
     }
 
-    // =================================================
     // 11. UPDATE TRANSAKSI MENJADI LUNAS
-    // =================================================
-
     $now = new DateTimeImmutable(
         'now',
         new DateTimeZone('Asia/Jakarta')
@@ -519,10 +482,7 @@ try {
     );
 }
 
-// =====================================================
 // 12. RESPONSE
-// =====================================================
-
 sendResponse(
     200,
     'success',

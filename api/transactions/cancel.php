@@ -2,26 +2,18 @@
 <?php
 
 require_once __DIR__ . '/../../bootstrap.php';
-
 requireMethod('POST');
-
 $user = requireCashier();
-
 requireCsrf();
-
 $userId = (int) $user['id'];
 $data = getRequestData();
 
-// =====================================================
 // 1. VALIDASI ID TRANSAKSI
-// =====================================================
-
 $transactionId = filter_var(
     $data['transaction_id'] ?? null,
     FILTER_VALIDATE_INT,
     ['options' => ['min_range' => 1]]
 );
-
 if ($transactionId === false) {
     sendResponse(
         422,
@@ -30,34 +22,18 @@ if ($transactionId === false) {
     );
 }
 
-// =====================================================
 // 2. MULAI DATABASE TRANSACTION
-// =====================================================
-
 try {
-
     $pdo->beginTransaction();
-
     // Lock dan validasi akun kasir
-
     $stmt = $pdo->prepare("
-        SELECT
-            id,
-            username,
-            name,
-            role,
-            is_active,
-            shift_id,
-            session_version
+        SELECT id, username, name, role, is_active, shift_id, session_version
         FROM users
         WHERE id = ?
         FOR UPDATE
     ");
-
     $stmt->execute([$userId]);
-
     $cashier = $stmt->fetch(PDO::FETCH_ASSOC);
-
     if (
         !$cashier ||
         !(bool) $cashier['is_active'] ||
@@ -66,7 +42,6 @@ try {
             (int) $user['session_version']
     ) {
         $pdo->rollBack();
-
         sendResponse(
             401,
             'error',
@@ -74,10 +49,7 @@ try {
         );
     }
 
-    // =================================================
     // 3. VALIDASI SHIFT AKTIF
-    // =================================================
-
     $stmt = $pdo->prepare("
         SELECT id
         FROM shifts
@@ -107,10 +79,7 @@ try {
 
     $shiftId = (int) $shift['id'];
 
-    // =================================================
     // 4. LOCK TRANSAKSI
-    // =================================================
-
     $stmt = $pdo->prepare("
         SELECT
             id,
@@ -145,10 +114,7 @@ try {
         );
     }
 
-    // =================================================
     // 5. VALIDASI STATUS TRANSAKSI
-    // =================================================
-
     if ($transaction['status'] === 'lunas') {
 
         $pdo->rollBack();
@@ -163,10 +129,7 @@ try {
     $alreadyCancelled =
         $transaction['status'] === 'batal';
 
-    // =================================================
     // 6. UPDATE STATUS TRANSAKSI
-    // =================================================
-
     if (!$alreadyCancelled) {
 
         $stmt = $pdo->prepare("
@@ -192,12 +155,10 @@ try {
     if ($pdo->inTransaction()) {
         $pdo->rollBack();
     }
-
     error_log(
         'Cancel transaction failed: ' .
         $e->getMessage()
     );
-
     sendResponse(
         500,
         'error',
@@ -205,10 +166,7 @@ try {
     );
 }
 
-// =====================================================
 // 7. RESPONSE
-// =====================================================
-
 sendResponse(
     200,
     'success',

@@ -13,10 +13,7 @@ requireCsrf();
 $userId = (int) $user['id'];
 $data = getRequestData();
 
-// =====================================================
 // 1. VALIDASI REQUEST
-// =====================================================
-
 $metodeBayar = $data['metode_bayar'] ?? null;
 $items = $data['items'] ?? null;
 
@@ -44,10 +41,7 @@ if (count($items) > 100) {
     );
 }
 
-// =====================================================
 // 2. MULAI DATABASE TRANSACTION
-// =====================================================
-
 try {
 
     $pdo->beginTransaction();
@@ -68,9 +62,7 @@ try {
     ");
 
     $stmt->execute([$userId]);
-
     $cashier = $stmt->fetch(PDO::FETCH_ASSOC);
-
     if (
         !$cashier ||
         !(bool) $cashier['is_active'] ||
@@ -87,10 +79,7 @@ try {
         );
     }
 
-    // =================================================
     // 3. VALIDASI SHIFT AKTIF
-    // =================================================
-
     $stmt = $pdo->prepare("
         SELECT id
         FROM shifts
@@ -120,10 +109,7 @@ try {
 
     $shiftId = (int) $shift['id'];
 
-    // =================================================
     // 4. VALIDASI SETIAP ITEM KERANJANG
-    // =================================================
-
     $validatedItems = [];
     $totalHarga = 0;
 
@@ -255,10 +241,7 @@ try {
         ];
     }
 
-    // =================================================
     // 5. AGREGASI KEBUTUHAN BAHAN
-    // =================================================
-
     try {
 
         $requirements = aggregateIngredientRequirements(
@@ -318,27 +301,15 @@ try {
         );
     }
 
-    // =================================================
     // 6. GENERATE NOMOR PESANAN
-    // =================================================
-
     $noPesanan = 'SB-' .
         date('ymd') . '-' .
         strtoupper(bin2hex(random_bytes(5)));
 
-    // =================================================
     // 7. SIMPAN TRANSAKSI
-    // =================================================
-
     $stmt = $pdo->prepare("
         INSERT INTO transactions (
-            no_pesanan,
-            shift_id,
-            user_id,
-            cashier_name,
-            total_harga,
-            metode_bayar,
-            status
+            no_pesanan, shift_id, user_id, cashier_name, total_harga, metode_bayar, status
         )
         VALUES (
             ?, ?, ?, ?, ?, ?,
@@ -354,30 +325,17 @@ try {
         $totalHarga,
         $metodeBayar
     ]);
-
     $transactionId = (int) $pdo->lastInsertId();
 
-    // =================================================
     // 8. SIMPAN DETAIL TRANSAKSI
-    // =================================================
-
     $stmt = $pdo->prepare("
         INSERT INTO transaction_items (
-            transaction_id,
-            menu_id,
-            nama_menu,
-            qty,
-            harga_satuan,
-            subtotal,
-            sugar_level,
-            ice_level,
-            catatan_barista
+            transaction_id, menu_id, nama_menu, qty, harga_satuan, subtotal, sugar_level, ice_level, catatan_barista
         )
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
     ");
 
     foreach ($validatedItems as $item) {
-
         $stmt->execute([
             $transactionId,
             $item['menu_id'],
@@ -390,15 +348,11 @@ try {
             $item['catatan_barista']
         ]);
     }
-
     $pdo->commit();
-
 } catch (InvalidArgumentException $e) {
-
     if ($pdo->inTransaction()) {
         $pdo->rollBack();
     }
-
     sendResponse(
         422,
         'error',
@@ -422,10 +376,7 @@ try {
     );
 }
 
-// =====================================================
 // 9. RESPONSE
-// =====================================================
-
 sendResponse(
     201,
     'success',

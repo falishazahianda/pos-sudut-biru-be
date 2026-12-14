@@ -1,21 +1,13 @@
-
 <?php
 
 require_once __DIR__ . '/../../bootstrap.php';
-
 requireMethod(['GET', 'POST']);
-
 $user = requireCashier();
-
 $userId = (int) $user['id'];
 $method = $_SERVER['REQUEST_METHOD'];
 
-// =====================================================
 // GET — CURRENT SHIFT
-// =====================================================
-
 if ($method === 'GET') {
-
     $stmt = $pdo->query("
         SELECT
             s.id,
@@ -33,10 +25,8 @@ if ($method === 'GET') {
     ");
 
     $shift = $stmt->fetch(PDO::FETCH_ASSOC);
-
     $isOwnShift = $shift &&
         (int) $shift['user_id'] === $userId;
-
     sendResponse(
         200,
         'success',
@@ -46,15 +36,10 @@ if ($method === 'GET') {
                 'username' => $user['username'],
                 'name' => $user['name']
             ],
-
             'has_active_shift' => (bool) $isOwnShift,
-
             'outlet_has_active_shift' => (bool) $shift,
-
             'can_start_shift' => !$shift,
-
             'can_transact' => (bool) $isOwnShift,
-
             'shift' => $isOwnShift ? [
                 'id' => (int) $shift['id'],
                 'tanggal' => $shift['tanggal'],
@@ -62,7 +47,6 @@ if ($method === 'GET') {
                 'jam_selesai' => $shift['jam_selesai'],
                 'status' => $shift['status']
             ] : null,
-
             'active_cashier' => $shift ? [
                 'username' => $shift['username'],
                 'name' => $shift['name']
@@ -71,16 +55,10 @@ if ($method === 'GET') {
     );
 }
 
-// =====================================================
 // POST — START SHIFT
-// =====================================================
-
 requireCsrf();
-
 try {
-
     $pdo->beginTransaction();
-
     // 1. Lock dan validasi akun kasir
     $stmt = $pdo->prepare("
         SELECT
@@ -94,11 +72,8 @@ try {
         WHERE id = ?
         FOR UPDATE
     ");
-
     $stmt->execute([$userId]);
-
     $cashier = $stmt->fetch(PDO::FETCH_ASSOC);
-
     if (
         !$cashier ||
         !(bool) $cashier['is_active'] ||
@@ -107,14 +82,12 @@ try {
             (int) $user['session_version']
     ) {
         $pdo->rollBack();
-
         sendResponse(
             401,
             'error',
             'Session kasir tidak valid.'
         );
     }
-
     // 2. Cek shift aktif seluruh sistem
     $stmt = $pdo->query("
         SELECT
@@ -127,18 +100,13 @@ try {
         WHERE s.status = 'aktif'
         LIMIT 1
     ");
-
     $activeShift = $stmt->fetch(PDO::FETCH_ASSOC);
-
     if ($activeShift) {
-
         $pdo->rollBack();
-
         $message =
             (int) $activeShift['user_id'] === $userId
                 ? 'Anda masih memiliki shift aktif.'
                 : 'Kasir lain masih menjalankan shift.';
-
         sendResponse(
             409,
             'error',
@@ -157,7 +125,6 @@ try {
         'now',
         new DateTimeZone('Asia/Jakarta')
     );
-
     $tanggal = $now->format('Y-m-d');
     $jamMulai = $now->format('H:i:s');
 
@@ -171,13 +138,11 @@ try {
         )
         VALUES (?, ?, ?, 'aktif')
     ");
-
     $stmt->execute([
         $userId,
         $tanggal,
         $jamMulai
     ]);
-
     $shiftId = (int) $pdo->lastInsertId();
 
     // 5. Update shift aktif pengguna
@@ -186,16 +151,12 @@ try {
         SET shift_id = ?
         WHERE id = ?
     ");
-
     $stmt->execute([
         $shiftId,
         $userId
     ]);
-
     $pdo->commit();
-
 } catch (Throwable $e) {
-
     if ($pdo->inTransaction()) {
         $pdo->rollBack();
     }
@@ -211,11 +172,9 @@ try {
             'Sudah terdapat shift aktif.'
         );
     }
-
     error_log(
         'Start shift failed: ' . $e->getMessage()
     );
-
     sendResponse(
         500,
         'error',

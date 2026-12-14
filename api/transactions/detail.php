@@ -7,10 +7,7 @@ requireMethod('GET');
 
 $user = requireLogin();
 
-// =====================================================
 // 1. VALIDASI ID TRANSAKSI
-// =====================================================
-
 $transactionId = filter_var(
     $_GET['transaction_id'] ?? null,
     FILTER_VALIDATE_INT,
@@ -25,10 +22,7 @@ if ($transactionId === false) {
     );
 }
 
-// =====================================================
 // 2. AMBIL DATA TRANSAKSI
-// =====================================================
-
 $sql = "
     SELECT
         t.id,
@@ -51,15 +45,12 @@ $sql = "
 ";
 
 $params = [$transactionId];
-
 // Kasir hanya dapat mengakses transaksi miliknya.
 if ($user['role'] === 'kasir') {
 
     $sql .= " AND t.user_id = ?";
     $params[] = (int) $user['id'];
-
 } elseif ($user['role'] !== 'admin') {
-
     sendResponse(
         403,
         'error',
@@ -69,9 +60,7 @@ if ($user['role'] === 'kasir') {
 
 $stmt = $pdo->prepare($sql);
 $stmt->execute($params);
-
 $transaction = $stmt->fetch(PDO::FETCH_ASSOC);
-
 if (!$transaction) {
     sendResponse(
         404,
@@ -80,10 +69,7 @@ if (!$transaction) {
     );
 }
 
-// =====================================================
 // 3. AMBIL DETAIL ITEM TRANSAKSI
-// =====================================================
-
 $stmt = $pdo->prepare("
     SELECT
         id,
@@ -126,17 +112,11 @@ foreach ($items as $item) {
     ];
 }
 
-// =====================================================
 // 4. INFORMASI STRUK
-// =====================================================
-
 $canPrintReceipt =
     $transaction['status'] === 'lunas';
 
-// =====================================================
 // 5. RESPONSE
-// =====================================================
-
 sendResponse(
     200,
     'success',

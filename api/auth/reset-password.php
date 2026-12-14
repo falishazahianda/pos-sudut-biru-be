@@ -3,13 +3,10 @@
 require_once __DIR__ . '/../../bootstrap.php';
 
 requireMethod(['GET', 'POST']);
-
 $method = $_SERVER['REQUEST_METHOD'];
-
 $data = $method === 'GET'
     ? $_GET
     : getRequestData();
-
 $token = $data['token'] ?? '';
 
 // 1. Validasi format token
@@ -19,7 +16,6 @@ if (
 ) {
     sendResponse(400, 'error', 'Token tidak valid.');
 }
-
 $tokenHash = hash('sha256', $token);
 
 // 2. Cari token yang masih berlaku
@@ -33,10 +29,8 @@ $stmt = $pdo->prepare("
     AND u.is_active = 1
     LIMIT 1
 ");
-
 $stmt->execute([$tokenHash]);
 $reset = $stmt->fetch(PDO::FETCH_ASSOC);
-
 if (!$reset) {
     sendResponse(
         400,
@@ -55,14 +49,12 @@ if ($method === 'GET') {
 // 4. POST: validasi password baru
 $password = $data['password'] ?? '';
 $confirmPassword = $data['confirm_password'] ?? '';
-
 if (
     !is_string($password) ||
     !is_string($confirmPassword)
 ) {
     sendResponse(422, 'error', 'Format password tidak valid.');
 }
-
 if (strlen($password) < 8 || strlen($password) > 72 ||
     strpos($password, "\0") !== false) {
     sendResponse(
@@ -71,7 +63,6 @@ if (strlen($password) < 8 || strlen($password) > 72 ||
         'Password harus terdiri dari 8 sampai 72 byte tanpa karakter null.'
     );
 }
-
 if ($password !== $confirmPassword) {
     sendResponse(
         422,
@@ -85,11 +76,8 @@ $passwordHash = password_hash(
     $password,
     PASSWORD_DEFAULT
 );
-
 try {
-
     $pdo->beginTransaction();
-
     // 6. Kunci akun pengguna
     $stmt = $pdo->prepare("
         SELECT id
@@ -97,9 +85,7 @@ try {
         WHERE id = ? AND is_active = 1
         FOR UPDATE
     ");
-
     $stmt->execute([$reset['user_id']]);
-
     if (!$stmt->fetch()) {
         $pdo->rollBack();
         sendResponse(400, 'error', 'Akun tidak valid.');
@@ -113,12 +99,9 @@ try {
         AND used_at IS NULL
         AND expires_at > NOW()
     ");
-
     $stmt->execute([$reset['id']]);
-
     if ($stmt->rowCount() !== 1) {
         $pdo->rollBack();
-
         sendResponse(
             400,
             'error',
@@ -134,7 +117,6 @@ try {
             session_version = session_version + 1
         WHERE id = ?
     ");
-
     $stmt->execute([
         $passwordHash,
         $reset['user_id']
@@ -147,29 +129,21 @@ try {
         WHERE user_id = ?
         AND used_at IS NULL
     ");
-
     $stmt->execute([$reset['user_id']]);
-
     $pdo->commit();
-
     sendResponse(
         200,
         'success',
         'Password berhasil direset. Silakan login kembali.'
     );
-
 } catch (Throwable $e) {
-
     if ($pdo->inTransaction()) {
         $pdo->rollBack();
     }
-
     error_log('Reset password process failed.');
-
     sendResponse(
         500,
         'error',
         'Terjadi kesalahan saat mereset password.'
     );
-
 }

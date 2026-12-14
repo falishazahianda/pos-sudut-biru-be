@@ -1,4 +1,3 @@
-
 <?php
 
 require_once __DIR__ . '/../../bootstrap.php';
@@ -6,10 +5,9 @@ require_once __DIR__ . '/../../helpers/inventory.php';
 require_once __DIR__ . '/../../helpers/upload.php';
 
 requireMethod('POST');
-
 requireAdmin();
 requireCsrf();
-
+session_write_close();
 $data = getRequestData();
 
 // 1. Validasi ID menu
@@ -18,7 +16,6 @@ $menuId = filter_var(
     FILTER_VALIDATE_INT,
     ['options' => ['min_range' => 1]]
 );
-
 if ($menuId === false) {
     sendResponse(422, 'error', 'ID menu tidak valid.');
 }
@@ -30,11 +27,8 @@ $stmt = $pdo->prepare("
     WHERE id = ?
     LIMIT 1
 ");
-
 $stmt->execute([$menuId]);
-
 $menu = $stmt->fetch(PDO::FETCH_ASSOC);
-
 if (!$menu) {
     sendResponse(404, 'error', 'Menu tidak ditemukan.');
 }
@@ -64,9 +58,7 @@ if (
 if (!is_string($namaMenu)) {
     sendResponse(422, 'error', 'Format nama tidak valid.');
 }
-
 $namaMenu = trim($namaMenu);
-
 if ($namaMenu === '' || mb_strlen($namaMenu) > 100) {
     sendResponse(
         422,
@@ -94,7 +86,6 @@ if (
     supportsModifier($menu['kategori'])
 ) {
     $recipe = getMenuRecipe($pdo, $menuId);
-
     if (!empty($recipe)) {
         sendResponse(
             422,
@@ -128,11 +119,9 @@ if ($harga === false) {
 if (!in_array($isFavorit, [0, 1, '0', '1'], true)) {
     sendResponse(422, 'error', 'Status favorit tidak valid.');
 }
-
 if (!in_array($isActive, [0, 1, '0', '1'], true)) {
     sendResponse(422, 'error', 'Status aktif tidak valid.');
 }
-
 $isFavorit = (int) $isFavorit;
 $isActive = (int) $isActive;
 
@@ -140,15 +129,11 @@ $isActive = (int) $isActive;
 $fotoLama = null;
 $fotoBaru = null;
 $fotoFinal = null;
-
 try {
-
     $fotoBaru = uploadMenuImage(
         $_FILES['foto'] ?? null
     );
-
     $pdo->beginTransaction();
-
     // Lock menu agar perubahan foto tidak saling bertabrakan.
     $stmt = $pdo->prepare("
         SELECT foto
@@ -156,18 +141,13 @@ try {
         WHERE id = ?
         FOR UPDATE
     ");
-
     $stmt->execute([$menuId]);
-
     $lockedMenu = $stmt->fetch(PDO::FETCH_ASSOC);
-
     if (!$lockedMenu) {
         throw new RuntimeException('Menu tidak ditemukan.');
     }
-
     $fotoLama = $lockedMenu['foto'];
     $fotoFinal = $fotoBaru ?? $fotoLama;
-
     $stmt = $pdo->prepare("
         UPDATE menus
         SET
@@ -179,7 +159,6 @@ try {
             is_active = ?
         WHERE id = ?
     ");
-
     $stmt->execute([
         $namaMenu,
         $kategori,
@@ -189,30 +168,40 @@ try {
         $isActive,
         $menuId
     ]);
-
+    $supportsModifier = supportsModifier($kategori);
+    $normal = ['available' => false, 'max_qty' => 0];
+    $optional = $normal;
+    if ($isActive) {
+        $normal = getMenuAvailability($pdo, $menuId);
+        $optional = $supportsModifier
+            ? getMenuAvailability($pdo, $menuId, 'no', 'no')
+            : $normal;
+    }
+    $available = (bool) $isActive && $optional['available'];
+    if (!$isActive) {
+        $status = 'nonaktif';
+    } elseif (!$available) {
+        $status = 'habis';
+    } elseif (!$normal['available']) {
+        $status = 'modifier_required';
+    } else {
+        $status = 'tersedia';
+    }
     $pdo->commit();
-
 } catch (InvalidArgumentException $e) {
-
     if ($pdo->inTransaction()) {
         $pdo->rollBack();
     }
-
     sendResponse(422, 'error', $e->getMessage());
-
 } catch (Throwable $e) {
-
     if ($pdo->inTransaction()) {
         $pdo->rollBack();
     }
-
     // Bersihkan foto baru jika update gagal.
     if ($fotoBaru !== null) {
         deleteMenuImage($fotoBaru);
     }
-
     error_log('Update menu process failed.');
-
     sendResponse(
         500,
         'error',
@@ -222,31 +211,9 @@ try {
 
 // 9. Hapus foto upload lama setelah commit berhasil
 if ($fotoBaru !== null && $fotoLama !== null) {
-
     if (!deleteMenuImage($fotoLama)) {
         error_log('Foto lama tidak dihapus.');
     }
-}
-
-// 10. Hitung kembali ketersediaan menu
-$supportsModifier = supportsModifier($kategori);
-
-$normal = getMenuAvailability($pdo, $menuId);
-
-$optional = $supportsModifier
-    ? getMenuAvailability($pdo, $menuId, 'no', 'no')
-    : $normal;
-
-$available = (bool) $isActive && $optional['available'];
-
-if (!$isActive) {
-    $status = 'nonaktif';
-} elseif (!$available) {
-    $status = 'habis';
-} elseif (!$normal['available']) {
-    $status = 'modifier_required';
-} else {
-    $status = 'tersedia';
 }
 
 // 11. Response

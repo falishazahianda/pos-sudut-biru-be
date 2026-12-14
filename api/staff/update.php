@@ -64,27 +64,15 @@ try {
 
     // Ambil data terbaru.
     $result = $pdo->prepare("
-        SELECT
-            id,
-            name,
-            username,
-            email,
-            role,
-            is_active,
-            must_change_password,
-            shift_id,
-            created_at
+        SELECT id, name, username, email, role, is_active, must_change_password, shift_id, created_at
         FROM users
         WHERE id = :id
         LIMIT 1
     ");
     $result->execute(['id' => $id]);
-
     $staff = $result->fetch();
-
     $staff['is_active'] = (bool) $staff['is_active'];
     $staff['must_change_password'] = (bool) $staff['must_change_password'];
-
     sendResponse(200, 'success', 'Data staff berhasil diperbarui.', [
         'staff' => $staff
     ]);

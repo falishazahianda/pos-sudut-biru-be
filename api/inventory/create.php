@@ -29,7 +29,11 @@ try {
     }
     $min = inventoryDecimal($data['minimum_stok'], true, $unit === 'pcs');
     $pdo->beginTransaction();
-    $stmt = $pdo->prepare('INSERT INTO inventory_items (nama_item, tipe, satuan, stok, minimum_stok, is_active) VALUES (?, ?, ?, ?, ?, 1)');
+    $stmt = $pdo->prepare(
+        'INSERT INTO inventory_items (
+        nama_item, tipe, satuan, stok, minimum_stok, is_active
+        ) VALUES (?, ?, ?, ?, ?, 1)'
+    );
     $stmt->execute([$name, $type, $unit, $stock, $min]);
     $id = (int) $pdo->lastInsertId();
     $item = inventoryItemResponse($pdo, $id);

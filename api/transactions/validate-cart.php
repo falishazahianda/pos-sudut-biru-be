@@ -1,22 +1,15 @@
-
 <?php
 
 require_once __DIR__ . '/../../bootstrap.php';
 require_once __DIR__ . '/../../helpers/inventory.php';
-
 requireMethod('POST');
 
 $user = requireCashier();
-
 requireCsrf();
-
 $userId = (int) $user['id'];
 $data = getRequestData();
 
-// =====================================================
 // 1. VALIDASI SHIFT AKTIF
-// =====================================================
-
 $stmt = $pdo->prepare("
     SELECT id
     FROM shifts
@@ -39,10 +32,7 @@ if (!$stmt->fetch()) {
     );
 }
 
-// =====================================================
 // 2. VALIDASI REQUEST
-// =====================================================
-
 $items = $data['items'] ?? null;
 
 if (!is_array($items)) {
@@ -80,10 +70,7 @@ if (count($items) > 100) {
     );
 }
 
-// =====================================================
 // 3. VALIDASI SETIAP ITEM
-// =====================================================
-
 try {
 
     $validatedItems = [];
@@ -240,10 +227,7 @@ try {
         ];
     }
 
-    // =================================================
     // 4. AGREGASI KEBUTUHAN BAHAN SELURUH KERANJANG
-    // =================================================
-
     $requirements = aggregateIngredientRequirements(
         $pdo,
         $validatedItems
@@ -258,18 +242,12 @@ try {
         );
     }
 
-    // =================================================
     // 5. VALIDASI KETERSEDIAAN STOK
-    // =================================================
-
     foreach ($requirements as $ingredient) {
-
         $required = (float)
             $ingredient['jumlah_dibutuhkan'];
-
         $available = (float)
             $ingredient['stok_tersedia'];
-
         if (
             !$ingredient['is_active'] ||
             $required > $available
@@ -285,10 +263,7 @@ try {
         }
     }
 
-    // =================================================
     // 6. RESPONSE KERANJANG VALID
-    // =================================================
-
     sendResponse(
         200,
         'success',

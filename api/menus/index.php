@@ -1,4 +1,3 @@
-
 <?php
 
 require_once __DIR__ . '/../../bootstrap.php';
@@ -7,11 +6,9 @@ require_once __DIR__ . '/../../helpers/upload.php';
 require_once __DIR__ . '/../../helpers/inventory-write.php';
 
 requireMethod(['GET', 'POST']);
-
 $user = requireLogin();
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-
     // Multipart form fields are parsed by PHP into $_POST.
     $contentType = strtolower(trim(explode(';', $_SERVER['CONTENT_TYPE'] ?? '', 2)[0]));
     if ($contentType === 'multipart/form-data') {
@@ -41,7 +38,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'Format input tidak valid.'
         );
     }
-
     $kodeMenu = strtoupper(trim($kodeMenu));
     $namaMenu = trim($namaMenu);
 
@@ -100,7 +96,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             ]
         ]
     );
-
     if ($harga === false) {
         sendResponse(
             422,
@@ -121,7 +116,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'Status favorit tidak valid.'
         );
     }
-
     $isFavorit = (int) $isFavorit;
 
     // 7. Cek duplikasi kode menu
@@ -131,9 +125,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         WHERE kode_menu = ?
         LIMIT 1
     ");
-
     $stmt->execute([$kodeMenu]);
-
     if ($stmt->fetch()) {
         sendResponse(
             409,
@@ -144,16 +136,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     // 8. Upload foto dan simpan menu
     $foto = null;
-
     try {
-
         $pdo->beginTransaction();
         $recipeRows = resolveRecipeRows($pdo, $data['recipes'] ?? null, $kategori);
-
         $foto = uploadMenuImage(
             $_FILES['foto'] ?? null
         );
-
         $stmt = $pdo->prepare("
             INSERT INTO menus (
                 kode_menu,
@@ -166,7 +154,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             )
             VALUES (?, ?, ?, ?, ?, ?, 1)
         ");
-
         $stmt->execute([
             $kodeMenu,
             $namaMenu,
@@ -175,24 +162,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $foto,
             $isFavorit
         ]);
-
         $menuId = (int) $pdo->lastInsertId();
         insertRecipeRows($pdo, $menuId, $recipeRows);
         $normal = getMenuAvailability($pdo, $menuId);
         $optional = supportsModifier($kategori)
             ? getMenuAvailability($pdo, $menuId, 'no', 'no') : $normal;
         $pdo->commit();
-
     } catch (InvalidArgumentException $e) {
         if ($pdo->inTransaction()) $pdo->rollBack();
         if ($foto !== null) deleteMenuImage($foto);
-
         sendResponse(
             422,
             'error',
             $e->getMessage()
         );
-
     } catch (Throwable $e) {
         if ($pdo->inTransaction()) $pdo->rollBack();
 
@@ -202,7 +185,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 error_log('Gagal membersihkan foto menu.');
             }
         }
-
         if (
             $e instanceof PDOException &&
             (int) ($e->errorInfo[1] ?? 0) === 1062
@@ -213,9 +195,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'Kode menu sudah digunakan.'
             );
         }
-
         error_log('Create menu process failed.');
-
         sendResponse(
             500,
             'error',
@@ -256,7 +236,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $kategori = $_GET['kategori'] ?? '';
 $search = $_GET['search'] ?? '';
 $favorit = $_GET['favorit'] ?? '';
-
 // 2. Validasi parameter
 if (
     !is_string($kategori) ||
@@ -265,7 +244,6 @@ if (
 ) {
     sendResponse(422, 'error', 'Parameter tidak valid.');
 }
-
 $allowedCategories = [
     'Coffee',
     'Non-Coffee',
@@ -286,20 +264,12 @@ if (!in_array($favorit, ['', '0', '1'], true)) {
 // 3. Query dasar
 $sql = "
     SELECT
-        id,
-        kode_menu,
-        nama_menu,
-        kategori,
-        harga,
-        foto,
-        is_favorit,
-        is_active
+        id, kode_menu, nama_menu, kategori, harga, foto, is_favorit, is_active
     FROM menus
     WHERE 1 = 1
 ";
 
 $params = [];
-
 // Kasir hanya dapat melihat menu aktif
 if ($user['role'] === 'kasir') {
     $sql .= " AND is_active = 1";
@@ -319,9 +289,7 @@ if (trim($search) !== '') {
             OR kode_menu LIKE ?
         )
     ";
-
     $keyword = '%' . trim($search) . '%';
-
     $params[] = $keyword;
     $params[] = $keyword;
 }
@@ -331,23 +299,18 @@ if ($favorit !== '') {
     $sql .= " AND is_favorit = ?";
     $params[] = (int) $favorit;
 }
-
 $sql .= " ORDER BY is_favorit DESC, nama_menu ASC";
 
 // 4. Eksekusi query
 $stmt = $pdo->prepare($sql);
 $stmt->execute($params);
-
 $menus = $stmt->fetchAll(PDO::FETCH_ASSOC);
-
 $result = [];
 
 // 5. Hitung ketersediaan setiap menu
 foreach ($menus as $menu) {
-
     $menuId = (int) $menu['id'];
     $isActive = (bool) $menu['is_active'];
-
     $supportsModifier = supportsModifier(
         $menu['kategori']
     );
@@ -367,7 +330,6 @@ foreach ($menus as $menu) {
             'no'
         )
         : $normal;
-
     $available = $isActive && $optional['available'];
 
     // Status ketersediaan
@@ -389,23 +351,17 @@ foreach ($menus as $menu) {
         'kategori' => $menu['kategori'],
         'harga' => (int) $menu['harga'],
         'foto' => $menu['foto'],
-
         'is_favorit' => (bool) $menu['is_favorit'],
         'is_active' => $isActive,
-
         'allow_sugar_modifier' => $supportsModifier,
         'allow_ice_modifier' => $supportsModifier,
-
         'available' => $available,
-
         'max_qty' => $isActive
             ? $normal['max_qty']
             : 0,
-
         'max_qty_optional' => $isActive
             ? $optional['max_qty']
             : 0,
-
         'status_bahan' => $status
     ];
 }
@@ -414,8 +370,7 @@ foreach ($menus as $menu) {
 sendResponse(
     200,
     'success',
-    'Daftar menu berhasil diambil.',
-    [
+    'Daftar menu berhasil diambil.',[
         'menus' => $result,
         'total' => count($result)
     ]

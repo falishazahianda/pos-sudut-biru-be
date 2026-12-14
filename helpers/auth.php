@@ -1,10 +1,8 @@
 <?php
 
 // 1. Memastikan pengguna sudah login
-function requireLogin(bool $allowPasswordChange = false): array
-{
+function requireLogin(bool $allowPasswordChange = false): array{
     global $pdo;
-
     if (empty($_SESSION['user_id'])) {
         sendResponse(
             401,
@@ -12,28 +10,16 @@ function requireLogin(bool $allowPasswordChange = false): array
             'Silakan login terlebih dahulu.'
         );
     }
-
     $stmt = $pdo->prepare("
-        SELECT
-            id,
-            name,
-            username,
-            email,
-            role,
-            shift_id,
-            is_active,
-            must_change_password,
-            session_version
+        SELECT id, name, username, email, role, shift_id, is_active, must_change_password, session_version
         FROM users
         WHERE id = ?
         LIMIT 1
     ");
 
     $stmt->execute([$_SESSION['user_id']]);
-
     $user = $stmt->fetch(PDO::FETCH_ASSOC);
-
-        if (
+    if (
             !$user ||
             (int) $user['is_active'] !== 1 ||
             (int) $user['session_version'] !==
@@ -41,7 +27,6 @@ function requireLogin(bool $allowPasswordChange = false): array
     ) {
         $_SESSION = [];
         session_destroy();
-
         sendResponse(
             401,
             'error',
@@ -63,16 +48,12 @@ function requireLogin(bool $allowPasswordChange = false): array
             ]
         );
     }
-
     return $user;
 }
 
-
 // 2. Memastikan role pengguna sesuai
-function requireRole(string $role): array
-{
+function requireRole(string $role): array{
     $user = requireLogin();
-
     if ($user['role'] !== $role) {
         sendResponse(
             403,
@@ -80,30 +61,22 @@ function requireRole(string $role): array
             'Anda tidak memiliki hak akses.'
         );
     }
-
     return $user;
 }
 
-
 // 3. Membatasi akses khusus Admin
-function requireAdmin(): array
-{
+function requireAdmin(): array {
     return requireRole('admin');
 }
 
-
 // 4. Membatasi akses khusus Kasir
-function requireCashier(): array
-{
+function requireCashier(): array {
     return requireRole('kasir');
 }
 
-
 // 5. Memvalidasi CSRF token
-function requireCsrf(): void
-{
+function requireCsrf(): void {
     $token = $_SERVER['HTTP_X_CSRF_TOKEN'] ?? '';
-
     if (
         empty($_SESSION['csrf_token']) ||
         !hash_equals($_SESSION['csrf_token'], $token)

@@ -7,21 +7,16 @@ require_once __DIR__ . '/../../helpers/mail.php';
 requireMethod('POST');
 requireAdmin();
 requireCsrf();
-
 $data = getRequestData();
-
 // 1. Validasi ID staff
 $id = filter_var(
     $data['id'] ?? null,
     FILTER_VALIDATE_INT
 );
-
 if (!$id || $id <= 0) {
     sendResponse(422, 'error', 'ID staff tidak valid.');
 }
-
 try {
-
     // 2. Ambil data staff
     $stmt = $pdo->prepare("
         SELECT id, name, email, role, is_active
@@ -169,7 +164,6 @@ try {
     if ($pdo->inTransaction()) {
         $pdo->rollBack();
     }
-
     // Invalidasi token jika email gagal atau proses setelah
     // penyimpanan token mengalami kegagalan.
     if (isset($resetId) && $resetId > 0) {
